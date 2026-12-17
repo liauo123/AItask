@@ -982,7 +982,7 @@ let gamePlayerRef=null,gamePlayerStatus="",gameTaskUnsub=null,gamePlayerUnsub=nu
 let gameStartedLocally=false,gameModelPreparing=false,gameModelPromise=null,gameRank=0,gameTargetsShuffled=false;
 let currentImagePassed=false,currentAudioPassed=true,currentImageConfidence=0,currentAudioConfidence=0;
 let currentImageEvidenceDataURL="",currentCompletionPending=false;
-let localIncorrectClasses=[],localIncorrectAudioClasses=[];
+let localIncorrectClasses=[],localIncorrectAudioClasses=[],localSpeechInputRecords=[],localSkippedClasses=[];
 let consecutiveWrongAttempts=0;
 let totalErrorCount=0;
 let itemErrorCounts={};
@@ -2108,11 +2108,12 @@ async function skipCurrentQuestionAfterReminderLimit(){
   completed.push(item);
   currentIndex++;
   resetCurrentVerification();
+  localSkippedClasses.push(item);
   if(resultRef){
     try{
-      await resultRef.update({
+      await queueStudentResultWrite({
         completedClasses:[...completed],
-        skippedClasses:firebase.firestore.FieldValue.arrayUnion(item),
+        skippedClasses:[...new Set(localSkippedClasses)],
         progress:Math.round(completed.length/task.targetClasses.length*100),
         attempts,
         errorCount:totalErrorCount,
@@ -2122,7 +2123,7 @@ async function skipCurrentQuestionAfterReminderLimit(){
         status:currentIndex>=task.targetClasses.length?"completed":"inProgress",
         updatedAt:firebase.firestore.FieldValue.serverTimestamp(),
         ...(currentIndex>=task.targetClasses.length?{completedAt:firebase.firestore.FieldValue.serverTimestamp()}:{})
-      });
+      },0);
     }catch(e){console.warn("自動提醒跳題紀錄失敗",e)}
   }
   if(currentIndex>=task.targetClasses.length){
@@ -3484,19 +3485,18 @@ function recognizeHanziSpeech({automatic=false,resumeSession=false,continuedSpee
         const heardText=String(alternatives[0]||"").trim();
         localIncorrectAudioClasses.push(target);consecutiveWrongAttempts++;totalErrorCount++;addItemError(target,"audio");playTaskErrorSound();showCaptureFeedback("failure","再說一次",SPEECH_ERROR_FEEDBACK_DURATION);
         const repeatedPrompt=repeatPromptAfterError?repeatQuestionPromptAfterSpeechError():null;
+        if(heardText)localSpeechInputRecords.push({target,input:heardText,correct:false});
         if(resultRef){
-          try{
-            await resultRef.update({
-              attempts,
-              errorCount:totalErrorCount,
-              itemErrorCounts:{...itemErrorCounts},
-              imageItemErrorCounts:{...imageItemErrorCounts},
-              audioItemErrorCounts:{...audioItemErrorCounts},
-              incorrectAudioClasses:firebase.firestore.FieldValue.arrayUnion(target),
-              ...(heardText?{speechInputRecords:firebase.firestore.FieldValue.arrayUnion({target,input:heardText,correct:false})}:{}),
-              updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-            });
-          }catch(e){console.warn("國字語音錯誤紀錄失敗",e)}
+          queueStudentResultWrite({
+            attempts,
+            errorCount:totalErrorCount,
+            itemErrorCounts:{...itemErrorCounts},
+            imageItemErrorCounts:{...imageItemErrorCounts},
+            audioItemErrorCounts:{...audioItemErrorCounts},
+            incorrectAudioClasses:[...new Set(localIncorrectAudioClasses)],
+            speechInputRecords:[...localSpeechInputRecords],
+            updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+          }).catch(e=>console.warn("國字語音錯誤紀錄失敗",e));
         }
         setStatus("hanziStatus",`聽到「${alternatives[0]||""}」，請再試一次（已答錯 ${consecutiveWrongAttempts} 次）。`,"error");
         if(repeatedPrompt){
@@ -3608,7 +3608,7 @@ async function startHanziTest(){
     resultRef=await createStudentResultRecord({taskId,teacherId:task.teacherId||"",studentUid:currentUser.uid,studentName:"學生 "+selectedStudentNumber,studentCode:selectedStudentNumber,projectType:"hanzi",targetClasses:[...task.targetClasses],hanziRepeatCount:task.hanziRepeatCount,completedClasses:[],incorrectClasses:[],incorrectAudioClasses:[],writingInputRecords:[],strokeWritingRecords:[],writingAssessmentType:isSpeakingMode()?"speech":"strokeOrder",speechInputRecords:[],progress:0,attempts:0,errorCount:0,itemErrorCounts:{},imageItemErrorCounts:{},audioItemErrorCounts:{},status:"inProgress",taskMode:task.taskMode||"hanzi",startedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
     stopHanziSpeechRecognition(hanziSpeechRecognition,true);
     studentPageMarkedLeft=false;
-    currentIndex=0;completed=[];attempts=0;totalErrorCount=0;itemErrorCounts={};imageItemErrorCounts={};audioItemErrorCounts={};hanziStrokeRecords=[];hanziSkippedClasses=[];hanziKeyboardRecords=[];finished=false;paused=false;pageAutoPaused=false;localIncorrectClasses=[];localIncorrectAudioClasses=[];consecutiveWrongAttempts=0;
+    currentIndex=0;completed=[];attempts=0;totalErrorCount=0;itemErrorCounts={};imageItemErrorCounts={};audioItemErrorCounts={};hanziStrokeRecords=[];hanziSkippedClasses=[];hanziKeyboardRecords=[];finished=false;paused=false;pageAutoPaused=false;localIncorrectClasses=[];localIncorrectAudioClasses=[];localSpeechInputRecords=[];localSkippedClasses=[];consecutiveWrongAttempts=0;
     $("speakHanziBtn").disabled=false;
     $("loadCard").classList.add("hidden");$("joinCard").classList.add("hidden");$("hanziTaskCard").classList.remove("hidden");$("hanziTaskCard").classList.toggle("hanzi-assessment-active",!isSpeakingMode());$("hanziPicker").classList.add("hidden");$("hanziTestPanel").classList.remove("hidden");
     $("hanziCopyrightNotice").classList.add("hidden");
@@ -3697,8 +3697,9 @@ async function startTask(){
       gamePlayerStatus="playing";
     }
 
+    studentPageMarkedLeft=false;pageAutoPaused=false;
     currentIndex=0;completed=[];attempts=0;totalErrorCount=0;itemErrorCounts={};imageItemErrorCounts={};audioItemErrorCounts={};holdCount=0;finished=false;paused=false;taskSuccessAnimating=false;consecutiveWrongAttempts=0;
-    localIncorrectClasses=[];localIncorrectAudioClasses=[];
+    localIncorrectClasses=[];localIncorrectAudioClasses=[];localSpeechInputRecords=[];localSkippedClasses=[];
     resetCurrentVerification();
     buildPredictionUI(labels);
 
@@ -4044,6 +4045,7 @@ async function startClickMode(){
       startedAt:firebase.firestore.FieldValue.serverTimestamp(),
       updatedAt:firebase.firestore.FieldValue.serverTimestamp()
     });
+    studentPageMarkedLeft=false;pageAutoPaused=false;
     clickSequence=buildClickSequence();clickTrialIndex=0;clickRecords=[];clickWrongCount=0;clickItemErrorCounts={};finished=false;paused=false;
     $("clickTaskTitle").textContent=task.title||"點選模式(聽)";
     $("clickStudentNumber").textContent="學生編號 "+selectedStudentNumber;
@@ -4757,19 +4759,15 @@ async function captureAndRecognize(){
       }
 
       if(resultRef&&target){
-        try{
-          await resultRef.update({
-            attempts,
-            errorCount:totalErrorCount,
-            itemErrorCounts:{...itemErrorCounts},
-            imageItemErrorCounts:{...imageItemErrorCounts},
-            audioItemErrorCounts:{...audioItemErrorCounts},
-            incorrectClasses:firebase.firestore.FieldValue.arrayUnion(target),
-            updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-          });
-        }catch(e){
-          console.warn("辨識錯誤物品紀錄失敗",e);
-        }
+        queueStudentResultWrite({
+          attempts,
+          errorCount:totalErrorCount,
+          itemErrorCounts:{...itemErrorCounts},
+          imageItemErrorCounts:{...imageItemErrorCounts},
+          audioItemErrorCounts:{...audioItemErrorCounts},
+          incorrectClasses:[...new Set(localIncorrectClasses)],
+          updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+        }).catch(e=>console.warn("辨識錯誤物品紀錄失敗",e));
       }
 
       $("imageOverlay").textContent="辨識錯誤，請重新拍照";
@@ -5674,21 +5672,18 @@ async function recordOptionalAudioFailure(target,countTowardLimit=true,inputText
   if(target&&!localIncorrectAudioClasses.includes(target)){
     localIncorrectAudioClasses.push(target);
   }
+  if(heardText)localSpeechInputRecords.push({target,input:heardText,correct:false});
   if(resultRef&&target){
-    try{
-      await resultRef.update({
-        attempts,
-        errorCount:totalErrorCount,
-        itemErrorCounts:{...itemErrorCounts},
-        imageItemErrorCounts:{...imageItemErrorCounts},
-        audioItemErrorCounts:{...audioItemErrorCounts},
-        incorrectAudioClasses:firebase.firestore.FieldValue.arrayUnion(target),
-        ...(heardText?{speechInputRecords:firebase.firestore.FieldValue.arrayUnion({target,input:heardText,correct:false})}:{}),
-        updatedAt:firebase.firestore.FieldValue.serverTimestamp()
-      });
-    }catch(e){
-      console.warn("語音辨識錯誤紀錄失敗",e);
-    }
+    queueStudentResultWrite({
+      attempts,
+      errorCount:totalErrorCount,
+      itemErrorCounts:{...itemErrorCounts},
+      imageItemErrorCounts:{...imageItemErrorCounts},
+      audioItemErrorCounts:{...audioItemErrorCounts},
+      incorrectAudioClasses:[...new Set(localIncorrectAudioClasses)],
+      speechInputRecords:[...localSpeechInputRecords],
+      updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+    }).catch(e=>console.warn("語音辨識錯誤紀錄失敗",e));
   }
   if(isEvaluationMode()&&countTowardLimit){
     consecutiveWrongAttempts++;
@@ -6436,7 +6431,7 @@ async function claimGameRank(){
       return nextRank;
     });
     gameRank=rank;
-    if(resultRef)await resultRef.update({gameRank:rank});
+    if(resultRef)await queueStudentResultWrite({gameRank:rank,updatedAt:firebase.firestore.FieldValue.serverTimestamp()},0);
     return rank;
   }catch(e){
     console.error("遊戲名次寫入失敗",e);
@@ -6478,11 +6473,14 @@ async function completeCurrent(confidence,evidenceCanvas,evidenceDataURL="",audi
 
   if(!isTeachingMode()&&resultRef){
     try{
-      await resultRef.collection("evidence").add(evidence);
       if(studentLeaveConfirmed||exitInProgress||pageAutoPaused)return;
       const progress=Math.round(completed.length/task.targetClasses.length*100);
-      await resultRef.update({
+      const resultWrite=queueStudentResultWrite({
         completedClasses:[...completed],
+        incorrectClasses:[...new Set(localIncorrectClasses)],
+        incorrectAudioClasses:[...new Set(localIncorrectAudioClasses)],
+        speechInputRecords:[...localSpeechInputRecords],
+        skippedClasses:[...new Set(localSkippedClasses)],
         progress,
         attempts,
         errorCount:totalErrorCount,
@@ -6492,7 +6490,8 @@ async function completeCurrent(confidence,evidenceCanvas,evidenceDataURL="",audi
         status:currentIndex>=task.targetClasses.length?"completed":"inProgress",
         updatedAt:firebase.firestore.FieldValue.serverTimestamp(),
         ...(currentIndex>=task.targetClasses.length?{completedAt:firebase.firestore.FieldValue.serverTimestamp()}:{})
-      });
+      },0);
+      await Promise.all([resultRef.collection("evidence").add(evidence),resultWrite]);
     }catch(e){
       console.error("回傳紀錄失敗",e);
       setStatus("recognitionStatus","辨識成功，但 Firebase 紀錄失敗：\n"+e.message,"error");
@@ -6608,7 +6607,7 @@ function finishTask(){
   }
   renderIncorrectSummary();
   showCompletionCelebration();
-  startStudentVoiceControlStage("finish");
+  if(!isGameMode())startStudentVoiceControlStage("finish");
 }
 
 function renderIncorrectSummary(){
@@ -6742,7 +6741,8 @@ async function resumeStudentPageFromBackground(){
     }else{
       if(audioStopPromise)await audioStopPromise;
       if(document.hidden||pageAutoPaused)return;
-      await startSelectedProject();
+      if(!isHanziMode())await startSelectedProject();
+      if(shouldAutomaticallyRecognizeSpeech())scheduleAutomaticSpeechRecognition(450);
       scheduleQuestionReminder(false);
     }
   }catch(e){

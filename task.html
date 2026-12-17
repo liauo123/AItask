@@ -150,6 +150,7 @@ const resultUnsubs=new Map(),playerUnsubs=new Map(),gamePlayersCache=new Map();
 const gamePlayersLoaded=new Set(),gamePlayersLoading=new Map();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const jsArg=s=>esc(String(s??"").replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/\r?\n/g," "));
 function getItemErrorGroups(data,fieldName,legacyItems=[],includeSkipped=false){
   const source=data&&data[fieldName];
   const counts=source&&typeof source==="object"&&!Array.isArray(source)
@@ -576,7 +577,7 @@ function taskResultsPanel(taskId,content){
   const body=open
     ? (expandedTaskLoading?'<div class="taskResultLoading">正在載入最近 100 筆學生結果…</div>':content)
     : "";
-  return `<button class="s taskResultToggle" type="button" aria-expanded="${open}" onclick="toggleTaskResults('${taskId}')">${buttonText}</button><div class="taskResultPanel${open?'':' hidden'}">${body}</div>`;
+  return `<button class="s taskResultToggle" type="button" aria-expanded="${open}" onclick="toggleTaskResults('${jsArg(taskId)}')">${buttonText}</button><div class="taskResultPanel${open?'':' hidden'}">${body}</div>`;
 }
 
 function startTaskResultListener(taskId){
@@ -663,14 +664,15 @@ $("loginBtn").onclick=async()=>{
 };
 $("logoutBtn").onclick=()=>window.close();
 
-function studentURL(id){
+function studentURL(id,mode=""){
   const u=new URL("student.html",location.href);
   u.searchParams.set("task",id);
-  u.searchParams.set("v","3.6-github-speech-fix");
+  u.searchParams.set("v","3.12-reading-mode-guard");
+  if(mode)u.searchParams.set("mode",mode);
   return u.toString();
 }
-function showQR(id,title){
-  const url=studentURL(id);
+function showQR(id,title,mode=""){
+  const url=studentURL(id,mode);
   $("qrTitle").textContent=title+"－QR Code";
   $("qrURL").textContent=url;
   $("qrCode").innerHTML="";
@@ -779,15 +781,15 @@ async function render(docs){
           <span class="modeBadge">物品(文字)辨識教學模式</span>
           <div class="titleLine">
             <div class="title">${esc(t.title||"未命名物品(文字)辨識教學模式")}</div>
-            <button class="s restoreTeacherBtn" type="button" onclick="restoreTeacherPlatform('${doc.id}')">回復教師平台</button>
+            <button class="s restoreTeacherBtn" type="button" onclick="restoreTeacherPlatform('${jsArg(doc.id)}')">回復教師平台</button>
           </div>
           ${recognitionInfo}
           <div class="meta">物品與說明：<br>${itemInfo||"尚無物品資料"}</div>
         </div>
       </div>
       <div class="row" style="margin-top:12px">
-        <button class="s" onclick="showQR('${doc.id}','${esc(t.title||"物品(文字)辨識教學模式")}')">重新產生 QR</button>
-        <button class="d" onclick="delTask('${doc.id}')">完整刪除</button>
+        <button class="s" onclick="showQR('${jsArg(doc.id)}','${jsArg(t.title||"物品(文字)辨識教學模式")}')">重新產生 QR</button>
+        <button class="d" onclick="delTask('${jsArg(doc.id)}')">完整刪除</button>
       </div>
     </div>`;
   };
@@ -812,7 +814,7 @@ async function render(docs){
           <span class="modeBadge">多人回答模式</span>
           <div class="titleLine">
             <div class="title">${esc(t.title||"未命名遊戲")}</div>
-            <button class="s restoreTeacherBtn" type="button" onclick="restoreTeacherPlatform('${doc.id}')">回復教師平台</button>
+            <button class="s restoreTeacherBtn" type="button" onclick="restoreTeacherPlatform('${jsArg(doc.id)}')">回復教師平台</button>
           </div>
           ${promptInfo}
           ${slowSpeechInfo}
@@ -822,13 +824,13 @@ async function render(docs){
         </div>
       </div>
       <div class="row" style="margin-top:12px">
-        <button class="s" onclick="showQR('${doc.id}','${esc(t.title||"遊戲")}')">顯示遊戲 QR</button>
-        <button class="s" onclick="exportStudentAssessment('${doc.id}')">匯出學生評量結果</button>
-        <button class="w" onclick="clearTaskPhotos('${doc.id}')">只清除照片</button>
-        <button class="p" onclick="startGame('${doc.id}')">全員開始</button>
-        <button class="s" onclick="finishGame('${doc.id}')">結束遊戲</button>
-        <button class="s" onclick="resetGame('${doc.id}')">重新開放</button>
-        <button class="d" onclick="delTask('${doc.id}')">完整刪除</button>
+        <button class="s" onclick="showQR('${jsArg(doc.id)}','${jsArg(t.title||"遊戲")}')">顯示遊戲 QR</button>
+        <button class="s" onclick="exportStudentAssessment('${jsArg(doc.id)}')">匯出學生評量結果</button>
+        <button class="w" onclick="clearTaskPhotos('${jsArg(doc.id)}')">只清除照片</button>
+        <button class="p" onclick="startGame('${jsArg(doc.id)}')">全員開始</button>
+        <button class="s" onclick="finishGame('${jsArg(doc.id)}')">結束遊戲</button>
+        <button class="s" onclick="resetGame('${jsArg(doc.id)}')">重新開放</button>
+        <button class="d" onclick="delTask('${jsArg(doc.id)}')">完整刪除</button>
       </div>
       ${taskResultsPanel(doc.id,`<div style="margin-top:14px"><b>學生等待室與即時排名</b></div><div id="gamePlayers_${doc.id}" class="small" style="padding-top:8px">正在載入學生…</div>`)}
     </div>`;
@@ -917,7 +919,7 @@ async function render(docs){
           <span class="modeBadge">${isAdvanced?"進階評量模式":"問答模式(讀)"}</span>
           <div class="titleLine">
             <div class="title">${esc(t.title||(isAdvanced?"未命名進階評量":"未命名問答模式(讀)"))}</div>
-            <button class="s restoreTeacherBtn" type="button" onclick="restoreTeacherPlatform('${doc.id}')">回復教師平台</button>
+            <button class="s restoreTeacherBtn" type="button" onclick="restoreTeacherPlatform('${jsArg(doc.id)}')">回復教師平台</button>
           </div>
           ${recognitionDisplayInfo}
           ${workflowDisplayInfo}
@@ -930,10 +932,10 @@ async function render(docs){
         </div>
       </div>
       <div class="row" style="margin-top:12px">
-        <button class="s" onclick="showQR('${doc.id}','${esc(t.title||(isAdvanced?"進階評量":"問答模式(讀)"))}')">重新產生 QR</button>
-        <button class="s" onclick="exportStudentAssessment('${doc.id}')">匯出學生評量結果</button>
-        <button class="w" onclick="clearTaskPhotos('${doc.id}')">只清除照片</button>
-        <button class="d" onclick="delTask('${doc.id}')">完整刪除</button>
+        <button class="s" onclick="showQR('${jsArg(doc.id)}','${jsArg(t.title||(isAdvanced?"進階評量":"問答模式(讀)"))}','${isReading?"reading":""}')">重新產生 QR</button>
+        <button class="s" onclick="exportStudentAssessment('${jsArg(doc.id)}')">匯出學生評量結果</button>
+        <button class="w" onclick="clearTaskPhotos('${jsArg(doc.id)}')">只清除照片</button>
+        <button class="d" onclick="delTask('${jsArg(doc.id)}')">完整刪除</button>
       </div>
       ${taskResultsPanel(doc.id,resultSection)}
     </div>`;
@@ -967,16 +969,16 @@ async function render(docs){
         <span class="modeBadge">點選模式(聽)</span>
         <div class="titleLine">
           <div class="title">${esc(t.title||"未命名點選模式(聽)")}</div>
-          <button class="s restoreTeacherBtn" type="button" onclick="restoreTeacherPlatform('${doc.id}')">回復教師平台</button>
+          <button class="s restoreTeacherBtn" type="button" onclick="restoreTeacherPlatform('${jsArg(doc.id)}')">回復教師平台</button>
         </div>
         <div class="meta">文字：${(t.targetClasses||[]).map(esc).join("、")}</div>
         <div class="meta">出題方式：${t.promptMode==="description"?"說明文字出題":"名稱文字出題"}</div>
         <div class="meta">每個文字出現 ${Number(t.clickRepeatCount||3)} 次｜每次最多 ${Number(t.clickDisplaySeconds||5)} 秒</div>
       </div></div>
       <div class="row" style="margin-top:12px">
-        <button class="s" onclick="showQR('${doc.id}','${esc(t.title||"點選模式(聽)")}')">重新產生 QR</button>
-        <button class="s" onclick="exportStudentAssessment('${doc.id}')">匯出學生評量結果</button>
-        <button class="d" onclick="delTask('${doc.id}')">完整刪除</button>
+        <button class="s" onclick="showQR('${jsArg(doc.id)}','${jsArg(t.title||"點選模式(聽)")}')">重新產生 QR</button>
+        <button class="s" onclick="exportStudentAssessment('${jsArg(doc.id)}')">匯出學生評量結果</button>
+        <button class="d" onclick="delTask('${jsArg(doc.id)}')">完整刪除</button>
       </div>
       ${taskResultsPanel(doc.id,resultSection)}
     </div>`;
@@ -1018,7 +1020,7 @@ async function render(docs){
     const practiceText=Array.isArray(t.hanziTexts)&&t.hanziTexts.length?t.hanziTexts.join("、"):String(t.hanziText||"").trim()||(t.targetClasses||[]).join("");
     const modeName=isSpeaking?"口語模式(說)":"書寫模式(寫)";
     const visibleResultSection=isPractice?"":taskResultsPanel(doc.id,resultSection);
-    return `<div class="task ${isSpeaking?"speakingTask":"hanziTask"}"><div class="top"><div><span class="modeBadge">${modeName}</span><div class="titleLine"><div class="title">${esc(t.title||modeName)}</div><button class="s restoreTeacherBtn" type="button" onclick="restoreTeacherPlatform('${doc.id}')">回復教師平台</button></div><div class="meta">練習文字：${esc(practiceText)}</div><div class="meta">練習方式：${settings}</div>${speechStandardInfo}${autoSpeechInfo}${slowSpeechInfo}${repeatPromptInfo}</div></div><div class="row" style="margin-top:12px"><button class="s" onclick="showQR('${doc.id}','${esc(t.title||modeName)}')">重新產生 QR</button><button class="s" onclick="exportStudentAssessment('${doc.id}')">匯出學生評量結果</button><button class="d" onclick="delTask('${doc.id}')">完整刪除</button></div>${visibleResultSection}</div>`;
+    return `<div class="task ${isSpeaking?"speakingTask":"hanziTask"}"><div class="top"><div><span class="modeBadge">${modeName}</span><div class="titleLine"><div class="title">${esc(t.title||modeName)}</div><button class="s restoreTeacherBtn" type="button" onclick="restoreTeacherPlatform('${jsArg(doc.id)}')">回復教師平台</button></div><div class="meta">練習文字：${esc(practiceText)}</div><div class="meta">練習方式：${settings}</div>${speechStandardInfo}${autoSpeechInfo}${slowSpeechInfo}${repeatPromptInfo}</div></div><div class="row" style="margin-top:12px"><button class="s" onclick="showQR('${jsArg(doc.id)}','${jsArg(t.title||modeName)}')">重新產生 QR</button><button class="s" onclick="exportStudentAssessment('${jsArg(doc.id)}')">匯出學生評量結果</button><button class="d" onclick="delTask('${jsArg(doc.id)}')">完整刪除</button></div>${visibleResultSection}</div>`;
   };
 
   const sections=[];
@@ -1093,7 +1095,7 @@ function renderGamePlayers(taskId,docs){
     box.innerHTML=`<div class="playerRow"><span>號碼</span><span>狀態</span><span>名次</span><span>教師操作</span></div>`+players.map(p=>{
       const rank=p.rank?`第 ${p.rank} 名`:"—";
       const actions=p.status==="pending"
-        ? `<div class="playerActions"><button class="p" onclick="approvePlayer('${taskId}','${p.id}')">同意</button><button class="d" onclick="rejectPlayer('${taskId}','${p.id}')">不同意</button></div>`
+        ? `<div class="playerActions"><button class="p" onclick="approvePlayer('${jsArg(taskId)}','${jsArg(p.id)}')">同意</button><button class="d" onclick="rejectPlayer('${jsArg(taskId)}','${jsArg(p.id)}')">不同意</button></div>`
         : '<span class="small">—</span>';
       return `<div class="playerRow ${p.rank&&p.rank<=3?'rank'+p.rank:''}"><b>${esc(p.studentNumber||p.id)}</b><span>${gameStatusText(p.status)}</span><span>${rank}</span>${actions}</div>`;
     }).join("");
@@ -1500,7 +1502,11 @@ function assessmentTaskSettings(task,mode){
   }else{
     rows.push(
       ["出題方式",task.promptMode==="description"?"說明文字出題":"名稱文字出題"],
-      ["語音辨識標準",task.relaxedSpeechRecognition?"高度放寬":"中度放寬"],
+      ["語音辨識標準",(()=>{
+        const targets=Array.isArray(task.targetClasses)?task.targetClasses:[];
+        const englishTask=targets.length>0&&targets.every(target=>/[A-Za-z]/.test(String(target||""))&&!/\p{Script=Han}/u.test(String(target||"")));
+        return task.relaxedSpeechRecognition?"高度放寬":(englishTask?"中度放寬":"一般標準");
+      })()],
       ["語音模糊辨識",yes(!!task.fuzzySpeechRecognition)],
       ["自動唸出題目",yes(!task.disableAutoPromptSpeech)],
       ["辨識啟動",task.buttonSpeechRecognition?"按麥克風按鈕啟動":"自動啟動"],

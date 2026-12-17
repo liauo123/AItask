@@ -108,7 +108,8 @@ button:disabled{cursor:not-allowed;opacity:.58;transform:none}
 .hanziPracticeSetting{color:#991b1b}
 .hanziPracticeSetting input{width:auto;margin:0;accent-color:#dc2626;flex:0 0 auto}
 .hanziMode .modeSettings{border-color:#fda4af;background:rgba(255,241,242,.78)}
-.hanziPracticeDescription{padding-left:25px;color:#7f1d1d;font-size:12px;font-weight:750;line-height:1.55}\n.hanziPracticeDescription a{color:#991b1b;font-weight:850;text-decoration:underline;text-underline-offset:2px}
+.hanziPracticeDescription{padding-left:25px;color:#7f1d1d;font-size:12px;font-weight:750;line-height:1.55}
+.hanziPracticeDescription a{color:#991b1b;font-weight:850;text-decoration:underline;text-underline-offset:2px}
 #gameModeCard .modeSettings{background:#ede9fe;border-color:#c4b5fd}
 .removedMode{display:none!important}
 .modeSettings{display:grid;gap:8px;margin:11px 0;padding:11px 12px;border:1px solid rgba(148,163,184,.45);border-radius:11px;background:rgba(255,255,255,.72)}
@@ -1160,8 +1161,10 @@ updateHanziRepeatLabel();
 function getHanziCharacters(texts){
   const seen=new Set();
   return Array.from(texts.join("")).filter(char=>{
-    if(/[A-Za-z]/.test(char))return true;
-    return /\p{Script=Han}/u.test(char)&&!seen.has(char)&&seen.add(char);
+    if(!(/[A-Za-z]/.test(char)||/\p{Script=Han}/u.test(char)))return false;
+    if(seen.has(char))return false;
+    seen.add(char);
+    return true;
   });
 }
 
@@ -1279,6 +1282,7 @@ $("createReadingBtn").onclick=async()=>{
   if(missingDescriptions.length){
     return status("readingStatus","說明文字出題需要先填寫每個勾選項目的說明：\n"+missingDescriptions.join("、"),"err");
   }
+  if(!user)return status("readingStatus","請先登入教師帳號。","err");
   $("readingSpeechRecognition").checked=true;
   $("createReadingBtn").disabled=true;
   status("readingStatus","正在建立問答模式(讀)…");
