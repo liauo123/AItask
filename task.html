@@ -743,23 +743,9 @@ function formatStudentInputRecords(data,writingLabel="書寫輸入"){
     const target=String(item.target||"").trim();
     return `<span>${target?`「${esc(target)}」→ `:""}${esc(input)}</span>`;
   }).filter(Boolean).join("、");
-  const strokeRecords=(Array.isArray(data&&data.strokeWritingRecords)?data.strokeWritingRecords:[])
-    .filter(r=>r&&typeof r==="object"&&String(r.target||"").trim());
-  const strokeMistakes=strokeRecords
-    .filter(r=>Number(r.totalMistakes||0)>0||r.hintUsed)
-    .map(r=>{
-      const t=esc(String(r.target||"").trim());
-      const m=Math.max(0,Number(r.totalMistakes||0));
-      const notes=[r.hintUsed?"含提示":"",r.inProgress||r.correct===false?"未寫完":""].filter(Boolean).join("、");
-      const suffix=notes?`（${notes}）`:"";
-      return `<span>「${t}」${m>0?`錯 ${m} 筆${suffix}`:`使用提示${r.inProgress||r.correct===false?"（未寫完）":""}`}</span>`;
-    }).join("、");
-  const completedStrokeCount=strokeRecords.filter(r=>r.correct!==false&&!r.inProgress).length;
-  const strokeSummary=strokeMistakes||(completedStrokeCount?`<span>逐筆筆順全對（${completedStrokeCount} 字）</span>`:"");
   const writingInputs=formatRecords(data&&data.writingInputRecords);
   const speechInputs=formatRecords(data&&data.speechInputRecords);
   return [
-    strokeSummary?`<div><b>筆順評量：</b>${strokeSummary}</div>`:"",
     writingInputs?`<div><b>${esc(writingLabel)}：</b>${writingInputs}</div>`:"",
     speechInputs?`<div><b>語音輸入：</b>${speechInputs}</div>`:""
   ].filter(Boolean).join("")||"—";

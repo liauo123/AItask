@@ -1147,6 +1147,8 @@ let platformSpeechLastText="",platformSpeechLastAt=0,platformSpeechLastPromise=n
 let safariPrimedSpeechText="",safariPrimedSpeechPromise=null;
 let safariFirstQuestionFullVolumePending=false;
 let studentVoiceControlQuestionNotBefore=0;
+let microphoneAudioSettleUntil=0;
+let gameAudioKeepaliveTimer=null;
 let questionAutoSpeechTimer=null,questionAutoSpeechKey="",questionAutoSpeechInFlightKey="";
 let questionReminderTimer=null,questionReminderCount=0,questionReminderKey="",questionReminderManuallyStopped=false,questionReminderBusy=false;
 let automaticSpeechRestartTimer=null,automaticSpeechIdleTimer=null,automaticSpeechQuestionKey="",automaticSpeechFallbackToButton=false;
@@ -1209,6 +1211,11 @@ function isPureEnglishSpeechText(value){
   return /[A-Za-z]/.test(normalized)&&!/[\p{Script=Han}\u3100-\u312F\u3040-\u30FF\uAC00-\uD7AF]/u.test(normalized);
 }
 
+function noteMicrophoneAudioRouteRelease(extraMs=0){
+  const baseMs=(isIPadWebKitBrowser()||isSafariBrowser())?550:320;
+  microphoneAudioSettleUntil=Math.max(microphoneAudioSettleUntil,Date.now()+baseMs+Math.max(0,Number(extraMs)||0));
+}
+
 function refreshPlatformSpeechVoice(){
   if(!("speechSynthesis" in window))return null;
   const voices=window.speechSynthesis.getVoices?.()||[];
@@ -1223,6 +1230,33 @@ function refreshPlatformSpeechVoice(){
     voices.find(voice=>/^en/i.test(voice.lang))||
     null;
   return preferredPlatformVoice;
+}
+
+function ensurePlatformSpeechVoicesReady(timeoutMs=380){
+  if(!("speechSynthesis" in window))return Promise.resolve();
+  const synthesis=window.speechSynthesis;
+  const initialVoices=synthesis.getVoices?.()||[];
+  if(initialVoices.length){
+    refreshPlatformSpeechVoice();
+    return Promise.resolve();
+  }
+  return new Promise(resolve=>{
+    let done=false;
+    const finish=()=>{
+      if(done)return;
+      done=true;
+      clearTimeout(timer);
+      synthesis.removeEventListener?.("voiceschanged",onVoicesChanged);
+      refreshPlatformSpeechVoice();
+      resolve();
+    };
+    const onVoicesChanged=()=>{
+      if((synthesis.getVoices?.()||[]).length)finish();
+    };
+    const timer=setTimeout(finish,timeoutMs);
+    if(synthesis.addEventListener)synthesis.addEventListener("voiceschanged",onVoicesChanged);
+    else finish();
+  });
 }
 
 function unlockPlatformSpeech(){
@@ -1257,7 +1291,11 @@ function stopPlatformSpeech(){
     activePlatformUtterance=null;
   }
   if(!("speechSynthesis" in window))return;
-  try{window.speechSynthesis.cancel()}catch(e){}
+  try{
+    if(window.speechSynthesis.speaking||window.speechSynthesis.pending||window.speechSynthesis.paused){
+      window.speechSynthesis.cancel();
+    }
+  }catch(e){}
 }
 
 function speakPlatformText(text,{lang="zh-TW",rate=.9,pitch=1,volume=1,immediate=false}={}){
@@ -1270,30 +1308,48 @@ function speakPlatformText(text,{lang="zh-TW",rate=.9,pitch=1,volume=1,immediate
   }
   const requestId=++platformSpeechRequestId;
   const synthesis=window.speechSynthesis;
-  const useSafariFirstQuestionFullVolume=safariFirstQuestionFullVolumePending&&isSafariBrowser()&&currentIndex===0;
+  const isFirstQuestionIndex=isClickMode()?clickTrialIndex===0:currentIndex===0;
+  const useSafariFirstQuestionFullVolume=safariFirstQuestionFullVolumePending&&isSafariBrowser()&&isFirstQuestionIndex;
   const voiceControlHandoffDelay=Math.max(0,studentVoiceControlQuestionNotBefore-Date.now());
   if(studentVoiceControlQuestionNotBefore)studentVoiceControlQuestionNotBefore=0;
-  try{synthesis.cancel()}catch(e){}
+  const micSettleDelay=Math.max(0,microphoneAudioSettleUntil-Date.now());
+  let hadActiveSpeech=false;
+  try{
+    hadActiveSpeech=Boolean(synthesis.speaking||synthesis.pending||synthesis.paused);
+    if(hadActiveSpeech)synthesis.cancel();
+  }catch(e){}
   try{synthesis.resume()}catch(e){}
   refreshPlatformSpeechVoice();
 
   const speechPromise=new Promise(resolve=>{
     let settled=false;
     let fallbackTimer=null;
+    let startWatchdogTimer=null;
     let currentUtterance=null;
+    let retriedOnce=false;
+    const clearTimers=()=>{
+      if(fallbackTimer){clearTimeout(fallbackTimer);fallbackTimer=null}
+      if(startWatchdogTimer){clearTimeout(startWatchdogTimer);startWatchdogTimer=null}
+    };
     const finish=result=>{
       if(settled)return;
       settled=true;
-      if(fallbackTimer)clearTimeout(fallbackTimer);
+      clearTimers();
       if(currentUtterance&&activePlatformUtterance===currentUtterance)activePlatformUtterance=null;
       resolve(result);
     };
-    const speakNow=()=>{
-      if(requestId!==platformSpeechRequestId||exitInProgress||mediaRequestsBlocked){
+    const attemptSpeak=async(isRetry=false)=>{
+      if(settled||requestId!==platformSpeechRequestId||exitInProgress||mediaRequestsBlocked){
+        finish(false);
+        return;
+      }
+      await ensurePlatformSpeechVoicesReady(isRetry?250:380);
+      if(settled||requestId!==platformSpeechRequestId||exitInProgress||mediaRequestsBlocked){
         finish(false);
         return;
       }
       try{
+        let utteranceStarted=false;
         const effectiveLang=(lang==="zh-TW"&&isPureEnglishSpeechText(value))?"en-US":lang;
         const utterance=new SpeechSynthesisUtterance(value);
         currentUtterance=utterance;
@@ -1308,16 +1364,53 @@ function speakPlatformText(text,{lang="zh-TW",rate=.9,pitch=1,volume=1,immediate
         }else if(/^zh/i.test(effectiveLang)){
           if(preferredPlatformVoice)utterance.voice=preferredPlatformVoice;
         }
+        const triggerRetryIfPossible=()=>{
+          if(settled||retriedOnce||requestId!==platformSpeechRequestId||exitInProgress||mediaRequestsBlocked)return false;
+          retriedOnce=true;
+          clearTimers();
+          try{
+            if(synthesis.speaking||synthesis.pending||synthesis.paused)synthesis.cancel();
+            synthesis.resume();
+          }catch(e){}
+          setTimeout(()=>attemptSpeak(true),160);
+          return true;
+        };
+        utterance.onstart=()=>{
+          utteranceStarted=true;
+          if(startWatchdogTimer){clearTimeout(startWatchdogTimer);startWatchdogTimer=null}
+        };
         utterance.onend=()=>finish(true);
-        utterance.onerror=()=>finish(false);
+        utterance.onerror=event=>{
+          const errCode=String(event?.error||"");
+          if(errCode==="not-allowed"||requestId!==platformSpeechRequestId){
+            finish(false);
+            return;
+          }
+          if(!utteranceStarted&&triggerRetryIfPossible())return;
+          finish(false);
+        };
+        clearTimers();
         fallbackTimer=setTimeout(
           ()=>finish(false),
           Math.max(8000,value.length*650*(.9/Math.max(.1,playbackRate)))
         );
+        if(!isRetry&&volume>0){
+          startWatchdogTimer=setTimeout(()=>{
+            startWatchdogTimer=null;
+            if(settled||requestId!==platformSpeechRequestId||utteranceStarted)return;
+            let engineActive=false;
+            try{engineActive=Boolean(synthesis.speaking)}catch(e){}
+            if(engineActive){
+              try{if(synthesis.paused)synthesis.resume()}catch(e){}
+              return;
+            }
+            triggerRetryIfPossible();
+          },900);
+        }
         if(useSafariFirstQuestionFullVolume)safariFirstQuestionFullVolumePending=false;
         synthesis.speak(utterance);
         setTimeout(()=>{
-          if(requestId===platformSpeechRequestId&&synthesis.paused){
+          if(!settled&&requestId===platformSpeechRequestId&&synthesis.paused){
             try{synthesis.resume()}catch(e){}
           }
         },120);
@@ -1325,10 +1418,12 @@ function speakPlatformText(text,{lang="zh-TW",rate=.9,pitch=1,volume=1,immediate
         finish(false);
       }
     };
-    const normalDelay=immediate&&!useSafariFirstQuestionFullVolume?0:(useSafariFirstQuestionFullVolume?280:45);
-    const playbackDelay=Math.max(normalDelay,voiceControlHandoffDelay);
-    if(playbackDelay<=0)speakNow();
-    else setTimeout(speakNow,playbackDelay);
+    const normalDelay=immediate&&!useSafariFirstQuestionFullVolume&&!hadActiveSpeech
+      ? 0
+      : (useSafariFirstQuestionFullVolume?280:(hadActiveSpeech?90:30));
+    const playbackDelay=Math.max(normalDelay,voiceControlHandoffDelay,micSettleDelay);
+    if(playbackDelay<=0)attemptSpeak(false);
+    else setTimeout(()=>attemptSpeak(false),playbackDelay);
   });
   platformSpeechLastText=value;
   platformSpeechLastAt=now;
@@ -1436,8 +1531,27 @@ function installMicrophoneStreamTracker(){
   }
 }
 
+async function queryMicrophonePermissionState(){
+  if(!navigator.permissions||typeof navigator.permissions.query!=="function")return "unknown";
+  try{
+    const status=await Promise.race([
+      navigator.permissions.query({name:"microphone"}),
+      new Promise(resolve=>setTimeout(()=>resolve(null),250))
+    ]);
+    return status&&typeof status.state==="string"?status.state:"unknown";
+  }catch(e){
+    return "unknown";
+  }
+}
+
 async function primeChromiumSpeechMicrophone(){
   if(chromiumSpeechPermissionPrimed||!isDesktopChromiumSpeechBrowser())return true;
+  const permState=await queryMicrophonePermissionState();
+  if(permState==="granted"){
+    chromiumSpeechPermissionPrimed=true;
+    browserSpeechPermissionPrimed=true;
+    return true;
+  }
   const mediaDevices=navigator.mediaDevices;
   try{
     if(!mediaDevices||typeof mediaDevices.getUserMedia!=="function")return false;
@@ -1448,6 +1562,8 @@ async function primeChromiumSpeechMicrophone(){
     try{
       stream.getTracks().forEach(track=>track.stop());
     }catch(e){}
+    noteMicrophoneAudioRouteRelease();
+    try{window.speechSynthesis?.resume?.()}catch(e){}
     chromiumSpeechPermissionPrimed=true;
     return true;
   }catch(error){
@@ -1464,14 +1580,29 @@ function taskUsesBrowserSpeechRecognition(){
 
 async function primeBrowserSpeechMicrophoneFromGesture(){
   if(browserSpeechPermissionPrimed||!taskUsesBrowserSpeechRecognition())return true;
+  if(!isSafariBrowser()&&!isIPadWebKitBrowser()){
+    const permState=await queryMicrophonePermissionState();
+    if(permState==="granted"){
+      browserSpeechPermissionPrimed=true;
+      chromiumSpeechPermissionPrimed=true;
+      return true;
+    }
+    if(permState==="denied")return false;
+  }
   const mediaDevices=navigator.mediaDevices;
   if(!mediaDevices||typeof mediaDevices.getUserMedia!=="function")return false;
   try{
+    const startedAt=Date.now();
     const stream=await requestStudentMediaStream({
       audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},
       video:false
     });
     stream.getTracks().forEach(track=>track.stop());
+    noteMicrophoneAudioRouteRelease(Date.now()-startedAt>400?150:0);
+    try{window.speechSynthesis?.resume?.()}catch(e){}
+    if(isSafariBrowser()&&task&&!isAutomaticPromptSpeechDisabled()){
+      safariFirstQuestionFullVolumePending=true;
+    }
     browserSpeechPermissionPrimed=true;
     chromiumSpeechPermissionPrimed=true;
     return true;
@@ -1853,7 +1984,7 @@ function getCurrentQuestionSpeechConfig(){
     const description=String(task?.classDescriptions?.[target]||"").trim();
     return {text:task.promptMode==="description"&&description?description:target,rate:.9};
   }
-  if(isEvaluationMode())return {text:target,rate:.9};
+  if(isEvaluationMode()||isGameMode())return {text:target,rate:.9};
   return null;
 }
 
@@ -2353,7 +2484,7 @@ function prepareCurrentQuestionPrompt(autoSpeak=true){
   if(currentIndex>=task.targetClasses.length)return;
   if(isAdvancedMode()||isDescriptionPromptMode()){
     prepareAdvancedPrompt(autoSpeak);
-  }else if((isEvaluationMode()||isGameFullVoiceAnswerMode())&&autoSpeak){
+  }else if((isEvaluationMode()||isGameMode())&&autoSpeak){
     scheduleQuestionAutoSpeech(async()=>{
       await speakEvaluationTarget(true);
       if(isGameFullVoiceAnswerMode())scheduleAutomaticSpeechRecognition(speechRecognitionAfterPromptDelay());
@@ -2671,11 +2802,34 @@ function activateSafariStudentVoiceControlFromGesture(){
 
 numberButtons.forEach(button=>{
   button.addEventListener("click",()=>{
+    primeStudentAudioPlayback();
     selectStudentNumber(button.dataset.studentNumber);
   });
 });
 
+function stopGameAudioKeepalive(){
+  if(gameAudioKeepaliveTimer){
+    clearInterval(gameAudioKeepaliveTimer);
+    gameAudioKeepaliveTimer=null;
+  }
+}
+
+function startGameAudioKeepalive(){
+  stopGameAudioKeepalive();
+  gameAudioKeepaliveTimer=setInterval(()=>{
+    if(document.hidden||exitInProgress||$("gameWaitingCard").classList.contains("hidden")){
+      if($("gameWaitingCard").classList.contains("hidden"))stopGameAudioKeepalive();
+      return;
+    }
+    try{window.speechSynthesis?.resume?.()}catch(e){}
+    if(buttonSoundContext&&buttonSoundContext.state==="suspended"){
+      buttonSoundContext.resume().catch(()=>{});
+    }
+  },10000);
+}
+
 function stopGameListeners(){
+  stopGameAudioKeepalive();
   if(gameTaskUnsub)gameTaskUnsub();if(gamePlayerUnsub)gamePlayerUnsub();if(gameSeatsUnsub)gameSeatsUnsub();
   gameTaskUnsub=null;gamePlayerUnsub=null;gameSeatsUnsub=null;
 }
@@ -2730,6 +2884,7 @@ async function requestGameJoin(){
     if(gameSeatsUnsub){gameSeatsUnsub();gameSeatsUnsub=null}
     $("joinCard").classList.add("hidden");
     $("gameWaitingCard").classList.remove("hidden");
+    startGameAudioKeepalive();
     $("gameWaitingNumber").textContent="學生編號 "+selectedStudentNumber;
     setStatus("gameWaitingStatus","等待教師確認加入…");
     listenForGameStart();
@@ -3894,6 +4049,7 @@ async function startTask(){
 
     $("loadCard").classList.add("hidden");
     $("joinCard").classList.add("hidden");
+    stopGameAudioKeepalive();
     $("gameWaitingCard").classList.add("hidden");
     $("taskCard").classList.remove("hidden");
 
@@ -7076,13 +7232,24 @@ async function handleStartButtonClick(options={}){
 }
 async function performStartButtonClick(options={}){
   const fromVoiceControl=options&&options.fromVoiceControl===true;
-  if(fromVoiceControl)await releaseStudentVoiceControlMicrophone();
-  else await stopStudentVoiceControl();
+  const hadActiveVoiceControl=Boolean(studentVoiceControlRecognition||studentVoiceControlStage);
+  if(!fromVoiceControl){
+    // 必須在任何 await 之前同步於點擊手勢內解鎖語音引擎，避免 Safari 阻擋第一題自動發音
+    primeStudentAudioPlayback();
+    if(!primeSafariFirstQuestionSpeech())unlockPlatformSpeech();
+  }
+  if(fromVoiceControl){
+    await releaseStudentVoiceControlMicrophone();
+    noteMicrophoneAudioRouteRelease();
+  }else if(hadActiveVoiceControl){
+    await stopStudentVoiceControl();
+    noteMicrophoneAudioRouteRelease();
+  }
   setSelectionAttention(null);
-  if(fromVoiceControl&&isSafariBrowser()){
-    safariFirstQuestionFullVolumePending=false;
+  if(fromVoiceControl){
+    if(isSafariBrowser())safariFirstQuestionFullVolumePending=false;
     unlockPlatformSpeech();
-  }else if(!primeSafariFirstQuestionSpeech())unlockPlatformSpeech();
+  }
   const needsMicrophone=taskUsesBrowserSpeechRecognition();
   const microphoneReady=await primeBrowserSpeechMicrophoneFromGesture();
   if(needsMicrophone&&!microphoneReady){
@@ -7149,7 +7316,7 @@ document.addEventListener("keydown",event=>{
     closeHanziPractice();
   }
 });
-$("againBtn").onclick=()=>{if(!primeSafariFirstQuestionSpeech())unlockPlatformSpeech();return repeatTask()};
+$("againBtn").onclick=()=>{primeStudentAudioPlayback();if(!primeSafariFirstQuestionSpeech())unlockPlatformSpeech();return repeatTask()};
 $("endBtn").addEventListener("pointerdown",beginStudentExitAndCloseTab,{capture:true});
 $("endBtn").addEventListener("touchstart",beginStudentExitAndCloseTab,{capture:true,passive:true});
 $("endBtn").addEventListener("click",beginStudentExitAndCloseTab,{capture:true});
