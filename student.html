@@ -1142,7 +1142,7 @@ let optionalSpeechReconnectFailures=0;
 let mediaRequestsBlocked=false;
 let platformSpeechUnlocked=false;
 let platformSpeechRequestId=0;
-let preferredPlatformVoice=null;
+let preferredPlatformVoice=null,preferredEnglishPlatformVoice=null;
 let platformSpeechLastText="",platformSpeechLastAt=0,platformSpeechLastPromise=null,activePlatformUtterance=null;
 let safariPrimedSpeechText="",safariPrimedSpeechPromise=null;
 let safariFirstQuestionFullVolumePending=false;
@@ -1204,6 +1204,11 @@ function mergeChromiumSpeechCandidates(saved,candidates){
   return unique;
 }
 
+function isPureEnglishSpeechText(value){
+  const normalized=String(value||"").normalize("NFKC").trim();
+  return /[A-Za-z]/.test(normalized)&&!/[\p{Script=Han}\u3100-\u312F\u3040-\u30FF\uAC00-\uD7AF]/u.test(normalized);
+}
+
 function refreshPlatformSpeechVoice(){
   if(!("speechSynthesis" in window))return null;
   const voices=window.speechSynthesis.getVoices?.()||[];
@@ -1211,6 +1216,11 @@ function refreshPlatformSpeechVoice(){
     voices.find(voice=>/^zh[-_]TW$/i.test(voice.lang))||
     voices.find(voice=>/^zh[-_](?:Hant|HK)$/i.test(voice.lang))||
     voices.find(voice=>/^zh/i.test(voice.lang))||
+    null;
+  preferredEnglishPlatformVoice=
+    voices.find(voice=>/^en[-_]US$/i.test(voice.lang))||
+    voices.find(voice=>/^en[-_](?:GB|AU|CA)$/i.test(voice.lang))||
+    voices.find(voice=>/^en/i.test(voice.lang))||
     null;
   return preferredPlatformVoice;
 }
@@ -1284,15 +1294,20 @@ function speakPlatformText(text,{lang="zh-TW",rate=.9,pitch=1,volume=1,immediate
         return;
       }
       try{
+        const effectiveLang=(lang==="zh-TW"&&isPureEnglishSpeechText(value))?"en-US":lang;
         const utterance=new SpeechSynthesisUtterance(value);
         currentUtterance=utterance;
         activePlatformUtterance=utterance;
-        utterance.lang=lang;
+        utterance.lang=effectiveLang;
         utterance.rate=playbackRate;
         utterance.pitch=pitch;
         utterance.volume=useSafariFirstQuestionFullVolume?1:volume;
-        const voice=preferredPlatformVoice||refreshPlatformSpeechVoice();
-        if(voice&&/^zh/i.test(lang))utterance.voice=voice;
+        refreshPlatformSpeechVoice();
+        if(/^en/i.test(effectiveLang)){
+          if(preferredEnglishPlatformVoice)utterance.voice=preferredEnglishPlatformVoice;
+        }else if(/^zh/i.test(effectiveLang)){
+          if(preferredPlatformVoice)utterance.voice=preferredPlatformVoice;
+        }
         utterance.onend=()=>finish(true);
         utterance.onerror=()=>finish(false);
         fallbackTimer=setTimeout(
@@ -1857,11 +1872,12 @@ function primeSafariFirstQuestionSpeech(){
     synthesis.cancel();
     synthesis.resume();
     refreshPlatformSpeechVoice();
+    const primeLang=isPureEnglishSpeechText(config.text)?"en-US":"zh-TW";
     const utterance=new SpeechSynthesisUtterance(config.text);
-    utterance.lang="zh-TW";
+    utterance.lang=primeLang;
     utterance.rate=10;
     utterance.volume=0;
-    const voice=preferredPlatformVoice||refreshPlatformSpeechVoice();
+    const voice=/^en/i.test(primeLang)?preferredEnglishPlatformVoice:preferredPlatformVoice;
     if(voice)utterance.voice=voice;
     activePlatformUtterance=utterance;
     utterance.onend=utterance.onerror=()=>{if(activePlatformUtterance===utterance)activePlatformUtterance=null};
@@ -3096,6 +3112,21 @@ window.addEventListener("resize",scheduleHanziWriterResize);
 window.addEventListener("orientationchange",scheduleHanziWriterResize);
 if(typeof ResizeObserver!=="undefined")new ResizeObserver(scheduleHanziWriterResize).observe($("hanziStrokeGrid"));
 
+function buildInProgressStrokeRecords(currentTargetChar){
+  if(!currentTargetChar||(hanziStrokeMistakeCount<=0&&!hanziStrokeHintUsed))return [...hanziStrokeRecords];
+  return [
+    ...hanziStrokeRecords,
+    {
+      target:currentTargetChar,
+      correct:false,
+      inProgress:true,
+      totalMistakes:hanziStrokeMistakeCount,
+      durationMs:Math.max(0,Date.now()-hanziStrokeStartedAt),
+      hintUsed:!!hanziStrokeHintUsed
+    }
+  ];
+}
+
 function queueHanziStrokeMistake(target){
   if(!resultRef)return;
   queueStudentResultWrite({
@@ -3104,6 +3135,7 @@ function queueHanziStrokeMistake(target){
     itemErrorCounts:{...itemErrorCounts},
     imageItemErrorCounts:{...imageItemErrorCounts},
     incorrectClasses:[...new Set(localIncorrectClasses)],
+    strokeWritingRecords:buildInProgressStrokeRecords(target),
     writingAssessmentType:"strokeOrder",
     updatedAt:firebase.firestore.FieldValue.serverTimestamp()
   }).catch(error=>console.warn("筆順錯誤紀錄失敗",error));
@@ -3221,6 +3253,7 @@ async function showHanziStrokeHint(){
   hanziStrokeHintUsed=true;
   const session=hanziWriterSession;
   const target=hanziStrokeTarget;
+  queueHanziStrokeMistake(target);
   $("showHanziStrokeHintBtn").disabled=true;
   $("restartHanziStrokeBtn").disabled=true;
   $("hanziStrokeNote").textContent="正在顯示正確筆順…";
@@ -3363,6 +3396,7 @@ async function saveHanziProgress(done=false){
   if(!resultRef||studentLeaveConfirmed||exitInProgress||pageAutoPaused)return;
   await queueStudentResultWrite({
     completedClasses:[...completed],incorrectClasses:[...new Set(localIncorrectClasses)],incorrectAudioClasses:[...new Set(localIncorrectAudioClasses)],
+    speechInputRecords:[...localSpeechInputRecords],
     writingInputRecords:[...hanziKeyboardRecords],skippedClasses:[...new Set(hanziSkippedClasses)],strokeWritingRecords:[...hanziStrokeRecords],writingAssessmentType:isSpeakingMode()?"speech":"strokeOrder",
     progress:Math.round(completed.length/task.targetClasses.length*100),attempts,errorCount:totalErrorCount,itemErrorCounts:{...itemErrorCounts},imageItemErrorCounts:{...imageItemErrorCounts},audioItemErrorCounts:{...audioItemErrorCounts},status:done?"completed":"inProgress",
     updatedAt:firebase.firestore.FieldValue.serverTimestamp(),...(done?{completedAt:firebase.firestore.FieldValue.serverTimestamp()}:{})

@@ -689,9 +689,9 @@ async function restoreTaskFromTaskList(taskId){
 
     restoringTeacherDraft=true;
     const targets=Array.isArray(task.targetClasses)?task.targetClasses.filter(Boolean):[];
-    const selectableTargets=taskMode==="hanzi"&&Array.isArray(task.hanziTexts)&&task.hanziTexts.length
+    const selectableTargets=["hanzi","speaking"].includes(taskMode)&&Array.isArray(task.hanziTexts)&&task.hanziTexts.length
       ? task.hanziTexts.filter(Boolean)
-      : targets;
+      : [...new Set(targets)];
     const targetSet=new Set(selectableTargets);
     const descriptions=task.classDescriptions&&typeof task.classDescriptions==="object"
       ? task.classDescriptions
@@ -1197,7 +1197,8 @@ async function createHanziModeQR(){
       modelURL,
       recognitionEngine:"text",
       targetClasses:targets,
-      classThumbnails:getClassThumbnails(true),
+      classDescriptions:getClassDescriptions(false),
+      classThumbnails:getClassThumbnails(false),
       hanziText:hanziTexts.join("\n"),
       hanziTexts,
       hanziQuestionSequence,
@@ -1247,7 +1248,7 @@ async function createSpeakingModeQR(){
     const ref=await db.collection("tasks").add({
       teacherId:user.uid,teacherEmail:user.email||"",title,modelURL,
       recognitionEngine:"text",
-      targetClasses:questionSequence,classThumbnails:getClassThumbnails(true),
+      targetClasses:questionSequence,classDescriptions:getClassDescriptions(false),classThumbnails:getClassThumbnails(false),
       hanziText:hanziTexts.join("\n"),hanziTexts,hanziQuestionSequence:questionSequence,
       hanziWritingEnabled:false,hanziSpeechEnabled:true,hanziRepeatCount:repeatCount,
       speechRecognitionMode:"browser",speechRecognitionLanguage:"zh-TW",

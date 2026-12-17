@@ -750,10 +750,12 @@ function formatStudentInputRecords(data,writingLabel="書寫輸入"){
     .map(r=>{
       const t=esc(String(r.target||"").trim());
       const m=Math.max(0,Number(r.totalMistakes||0));
-      const h=r.hintUsed?"（含提示）":"";
-      return `<span>「${t}」${m>0?`錯 ${m} 筆${h}`:"使用提示"}</span>`;
+      const notes=[r.hintUsed?"含提示":"",r.inProgress||r.correct===false?"未寫完":""].filter(Boolean).join("、");
+      const suffix=notes?`（${notes}）`:"";
+      return `<span>「${t}」${m>0?`錯 ${m} 筆${suffix}`:`使用提示${r.inProgress||r.correct===false?"（未寫完）":""}`}</span>`;
     }).join("、");
-  const strokeSummary=strokeMistakes||(strokeRecords.length?`<span>逐筆筆順全對（${strokeRecords.length} 字）</span>`:"");
+  const completedStrokeCount=strokeRecords.filter(r=>r.correct!==false&&!r.inProgress).length;
+  const strokeSummary=strokeMistakes||(completedStrokeCount?`<span>逐筆筆順全對（${completedStrokeCount} 字）</span>`:"");
   const writingInputs=formatRecords(data&&data.writingInputRecords);
   const speechInputs=formatRecords(data&&data.speechInputRecords);
   return [
@@ -1214,7 +1216,7 @@ async function render(docs){
         </div>
         <div class="meta">文字：${(t.targetClasses||[]).map(esc).join("、")}</div>
         <div class="meta">出題方式：${t.promptMode==="description"?"說明文字出題":"名稱文字出題"}</div>
-        <div class="meta">每個文字出現 ${Number(t.clickRepeatCount||3)} 次｜每次最多 ${Number(t.clickDisplaySeconds||5)} 秒</div>
+        <div class="meta">同時出現 ${Number(t.clickSimultaneousCount||1)} 種｜每個文字出現 ${Number(t.clickRepeatCount||3)} 次｜每次最多 ${Number(t.clickDisplaySeconds||10)} 秒</div>
       </div></div>
       <div class="row" style="margin-top:12px">
         <button class="s" onclick="showQR('${jsArg(doc.id)}','${jsArg(t.title||"點選模式(聽)")}')">重新產生 QR</button>
@@ -1727,14 +1729,20 @@ function assessmentModeName(task,mode){
 
 function assessmentTaskSettings(task,mode){
   const yes=value=>value?"開啟":"關閉";
+  const practiceItems=(mode==="speaking"||mode==="hanzi")&&Array.isArray(task.hanziTexts)&&task.hanziTexts.length
+    ? task.hanziTexts
+    : [...new Set(task.targetClasses||[])];
   const rows=[
     ["任務模式",assessmentModeName(task,mode)],
-    ["練習文字",(task.targetClasses||[]).join("、")||"—"]
+    ["練習文字",practiceItems.join("、")||"—"]
   ];
+  if(mode==="speaking"){
+    rows.push(["每題重複次數",`${Math.min(5,Math.max(1,Number(task.hanziRepeatCount||1)))} 次`]);
+  }
   if(mode==="click"){
     rows.push(
       ["出題方式",task.promptMode==="description"?"說明文字出題":"名稱文字出題"],
-      ["顯示設定",`每項 ${Number(task.clickRepeatCount||3)} 次｜每次最多 ${Number(task.clickDisplaySeconds||5)} 秒｜同時 ${Number(task.clickSimultaneousCount||1)} 項`],
+      ["顯示設定",`每項 ${Number(task.clickRepeatCount||3)} 次｜每次最多 ${Number(task.clickDisplaySeconds||10)} 秒｜同時 ${Number(task.clickSimultaneousCount||1)} 種`],
       ["放慢語音速度",yes(!!task.slowSpeechPlayback)]
     );
   }else if(mode==="hanzi"){
