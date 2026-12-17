@@ -198,44 +198,117 @@ function taskToggleInfo(label,enabled){
   return `<div class="meta">${esc(label)}：${enabled?"啟用":"停用"}</div>`;
 }
 
+const TAIWAN_CUSTOM_PINYIN={
+  "垃圾":"lè sè","星期":"xīng qí","日期":"rì qí","期待":"qí dài","期盼":"qí pàn","學期":"xué qí","假期":"jià qí","時期":"shí qí","期間":"qí jiān","長期":"cháng qí","短期":"duǎn qí","定期":"dìng qí","到期":"dào qí","過期":"guò qí",
+  "法國":"fà guó","企鵝":"qì é","企業":"qì yè","企圖":"qì tú","蝸牛":"guā niú","液體":"yì tǐ","血液":"xiě yì","汁液":"zhī yì","午餐":"wǔ cān","晚餐":"wǎn cān",
+  "教室":"jiào shì","辦公室":"bàn gōng shì","地下室":"dì xià shì","浴室":"yù shì","臥室":"wò shì","客廳":"kè tīng","餐廳":"cān tīng",
+  "危險":"wéi xiǎn","危機":"wéi jī","微笑":"wéi xiào","微小":"wéi xiǎo","微妙":"wéi miào","稍微":"shāo wéi",
+  "研究":"yán jiù","究竟":"jiù jìng","考究":"kǎo jiù","講究":"jiǎng jiù",
+  "和好":"hé hǎo","暖和":"nuǎn huo","摻和":"chān huo",
+  "角色":"jiǎo sè","主角":"zhǔ jiǎo","配角":"pèi jiǎo",
+  "音樂":"yīn yuè","快樂":"kuài lè","高興":"gāo xìng",
+  "便宜":"pián yí","方便":"fāng biàn","隨便":"suí biàn",
+  "頭髮":"tóu fǎ","理髮":"lǐ fǎ","美髮":"měi fǎ","白髮":"bái fǎ",
+  "指甲":"zhǐ jia","灰指甲":"huī zhǐ jia",
+  "暫時":"zhàn shí","暫停":"zhàn tíng","短暫":"duǎn zhàn",
+  "跌倒":"dié dǎo","跌落":"dié luò",
+  "亞洲":"yǎ zhōu","亞軍":"yǎ jūn",
+  "攜帶":"xī dài","攜手":"xī shǒu",
+  "攻擊":"gōng jí","打擊":"dǎ jí","目擊":"mù jí","射擊":"shè jí",
+  "熟悉":"shóu xī","成熟":"chéng shóu",
+  "識別":"shì bié","知識":"zhī shì","常識":"cháng shì","認識":"rèn shì"
+};
+let taiwanCustomPinyinApplied=false;
+function ensureTaiwanCustomPinyin(){
+  if(taiwanCustomPinyinApplied||!window.pinyinPro||typeof window.pinyinPro.customPinyin!=="function")return;
+  try{
+    window.pinyinPro.customPinyin(TAIWAN_CUSTOM_PINYIN);
+    taiwanCustomPinyinApplied=true;
+  }catch(e){console.warn("載入台灣常用字音表失敗",e)}
+}
+
 const PRONUNCIATION_CONFUSION_RULES=[
-  {label:"ㄈ／ㄅ／ㄆ",part:"initial",members:new Set(["f","b","p"])},
-  {label:"ㄌ／ㄋ",part:"initial",members:new Set(["l","n"])},
-  {label:"ㄓ／ㄗ",part:"initial",members:new Set(["zh","z"])},
-  {label:"ㄔ／ㄘ",part:"initial",members:new Set(["ch","c"])},
-  {label:"ㄕ／ㄙ",part:"initial",members:new Set(["sh","s"])},
-  {label:"ㄐ／ㄑ／ㄒ",part:"initial",members:new Set(["j","q","x"])},
-  {label:"ㄣ／ㄥ",part:"final",members:new Set(["en","eng"])},
-  {label:"ㄢ／ㄤ",part:"final",members:new Set(["an","ang"])},
-  {label:"ㄧㄣ／ㄧㄥ",part:"final",members:new Set(["in","ing"])},
-  {label:"ㄧㄤ／ㄧㄠ",part:"final",members:new Set(["iang","iao"])}
+  {label:"ㄅ／ㄆ",category:"送氣與不送氣（雙唇音）",part:"initial",members:new Set(["b","p"])},
+  {label:"ㄉ／ㄊ",category:"送氣與不送氣（舌尖音）",part:"initial",members:new Set(["d","t"])},
+  {label:"ㄍ／ㄎ",category:"送氣與不送氣（舌根音）",part:"initial",members:new Set(["g","k"])},
+  {label:"ㄗ／ㄘ",category:"送氣與不送氣（平舌音）",part:"initial",members:new Set(["z","c"])},
+  {label:"ㄓ／ㄔ",category:"送氣與不送氣（翹舌音）",part:"initial",members:new Set(["zh","ch"])},
+  {label:"ㄐ／ㄑ／ㄒ",category:"舌面音與送氣／擦音",part:"initial",members:new Set(["j","q","x"])},
+  {label:"ㄈ／ㄅ／ㄆ",category:"唇齒擦音與雙唇塞音",part:"initial",members:new Set(["f","b","p"])},
+  {label:"ㄈ／ㄏ",category:"唇齒音與舌根擦音（ㄈ／ㄏ）",part:"initial",members:new Set(["f","h"])},
+  {label:"ㄌ／ㄋ",category:"邊音與鼻音（ㄌ／ㄋ）",part:"initial",members:new Set(["l","n"])},
+  {label:"ㄌ／ㄖ",category:"舌尖邊音與翹舌音（ㄌ／ㄖ）",part:"initial",members:new Set(["l","r"])},
+  {label:"ㄉ／ㄍ",category:"舌尖前置或舌根後置（ㄉ／ㄍ）",part:"initial",members:new Set(["d","g"])},
+  {label:"ㄊ／ㄎ",category:"舌尖前置或舌根後置（ㄊ／ㄎ）",part:"initial",members:new Set(["t","k"])},
+  {label:"ㄓ／ㄗ",category:"平翹舌音（ㄓ／ㄗ）",part:"initial",members:new Set(["zh","z"])},
+  {label:"ㄔ／ㄘ",category:"平翹舌音（ㄔ／ㄘ）",part:"initial",members:new Set(["ch","c"])},
+  {label:"ㄕ／ㄙ",category:"平翹舌音（ㄕ／ㄙ）",part:"initial",members:new Set(["sh","s"])},
+  {label:"ㄕ／ㄖ",category:"翹舌清濁擦音（ㄕ／ㄖ）",part:"initial",members:new Set(["sh","r"])},
+  {label:"ㄗ／ㄘ／ㄙ",category:"平舌塞擦音與擦音",part:"initial",members:new Set(["z","c","s"])},
+  {label:"ㄓ／ㄔ／ㄕ",category:"翹舌塞擦音與擦音",part:"initial",members:new Set(["zh","ch","sh"])},
+  {label:"ㄣ／ㄥ",category:"前後鼻音韻母（ㄣ／ㄥ）",part:"final",members:new Set(["en","eng"])},
+  {label:"ㄢ／ㄤ",category:"前後鼻音韻母（ㄢ／ㄤ）",part:"final",members:new Set(["an","ang"])},
+  {label:"ㄧㄣ／ㄧㄥ",category:"前後鼻音結合韻（ㄧㄣ／ㄧㄥ）",part:"final",members:new Set(["in","ing"])},
+  {label:"ㄨㄣ／ㄨㄥ",category:"前後鼻音結合韻（ㄨㄣ／ㄨㄥ）",part:"final",members:new Set(["uen","ueng","ong"])},
+  {label:"ㄧㄤ／ㄧㄠ",category:"鼻尾韻與複韻母（ㄧㄤ／ㄧㄠ）",part:"final",members:new Set(["iang","iao"])},
+  {label:"ㄢ／ㄞ",category:"鼻尾韻脫落或替代（ㄢ／ㄞ）",part:"final",members:new Set(["an","ai"])},
+  {label:"ㄤ／ㄠ",category:"後鼻韻脫落或替代（ㄤ／ㄠ）",part:"final",members:new Set(["ang","ao"])},
+  {label:"ㄣ／ㄟ",category:"鼻尾韻脫落或替代（ㄣ／ㄟ）",part:"final",members:new Set(["en","ei"])},
+  {label:"ㄛ／ㄜ／ㄡ",category:"單韻母與圓展唇（ㄛ／ㄜ／ㄡ）",part:"final",members:new Set(["o","uo","e","ou"])}
 ];
 
 const PRONUNCIATION_SYMBOLS={
-  initial:{b:"ㄅ",p:"ㄆ",m:"ㄇ",f:"ㄈ",d:"ㄉ",t:"ㄊ",n:"ㄋ",l:"ㄌ",g:"ㄍ",k:"ㄎ",h:"ㄏ",j:"ㄐ",q:"ㄑ",x:"ㄒ",zh:"ㄓ",ch:"ㄔ",sh:"ㄕ",r:"ㄖ",z:"ㄗ",c:"ㄘ",s:"ㄙ","∅":"無聲母"},
-  final:{en:"ㄣ",eng:"ㄥ",an:"ㄢ",ang:"ㄤ",in:"ㄧㄣ",ing:"ㄧㄥ",iang:"ㄧㄤ",iao:"ㄧㄠ"},
-  sound:{b:"ㄅ",p:"ㄆ",m:"ㄇ",f:"ㄈ",d:"ㄉ",t:"ㄊ",n:"ㄋ",l:"ㄌ",g:"ㄍ",k:"ㄎ",h:"ㄏ",j:"ㄐ",q:"ㄑ",x:"ㄒ",zh:"ㄓ",ch:"ㄔ",sh:"ㄕ",r:"ㄖ",z:"ㄗ",c:"ㄘ",s:"ㄙ","∅":"無聲符"},
-  medial:{i:"ㄧ",u:"ㄨ",v:"ㄩ",NONE:"無介符"},
-  rhyme:{a:"ㄚ",o:"ㄛ",e:"ㄜ",eh:"ㄝ",ai:"ㄞ",ei:"ㄟ",ao:"ㄠ",ou:"ㄡ",an:"ㄢ",en:"ㄣ",ang:"ㄤ",eng:"ㄥ",er:"ㄦ",NONE:"無韻符"}
+  initial:{b:"ㄅ",p:"ㄆ",m:"ㄇ",f:"ㄈ",d:"ㄉ",t:"ㄊ",n:"ㄋ",l:"ㄌ",g:"ㄍ",k:"ㄎ",h:"ㄏ",j:"ㄐ",q:"ㄑ",x:"ㄒ",zh:"ㄓ",ch:"ㄔ",sh:"ㄕ",r:"ㄖ",z:"ㄗ",c:"ㄘ",s:"ㄙ","∅":"零聲母"},
+  final:{en:"ㄣ",eng:"ㄥ",an:"ㄢ",ang:"ㄤ",in:"ㄧㄣ",ing:"ㄧㄥ",iang:"ㄧㄤ",iao:"ㄧㄠ",uen:"ㄨㄣ",ueng:"ㄨㄥ",ong:"ㄨㄥ",ai:"ㄞ",ao:"ㄠ",ei:"ㄟ",o:"ㄛ",uo:"ㄨㄛ",e:"ㄜ",ou:"ㄡ"},
+  sound:{b:"ㄅ",p:"ㄆ",m:"ㄇ",f:"ㄈ",d:"ㄉ",t:"ㄊ",n:"ㄋ",l:"ㄌ",g:"ㄍ",k:"ㄎ",h:"ㄏ",j:"ㄐ",q:"ㄑ",x:"ㄒ",zh:"ㄓ",ch:"ㄔ",sh:"ㄕ",r:"ㄖ",z:"ㄗ",c:"ㄘ",s:"ㄙ","∅":"零聲符"},
+  medial:{i:"ㄧ",u:"ㄨ",v:"ㄩ",NONE:"無介音"},
+  rhyme:{a:"ㄚ",o:"ㄛ",e:"ㄜ",eh:"ㄝ",ai:"ㄞ",ei:"ㄟ",ao:"ㄠ",ou:"ㄡ",an:"ㄢ",en:"ㄣ",ang:"ㄤ",eng:"ㄥ",er:"ㄦ",NONE:"單介音韻"},
+  tone:{"1":"一聲","2":"二聲","3":"三聲","4":"四聲","5":"輕聲","0":"輕聲"}
 };
 
 const PRONUNCIATION_TEACHING_RULES={
-  "ㄈ／ㄅ／ㄆ":{practice:["發—八","飛—杯","風—崩","奮—笨"],tip:"發ㄈ時，上排牙齒輕碰下嘴唇，讓氣持續吹出；發ㄅ時雙唇先閉合再突然放開。可在嘴前放薄紙觀察持續氣流。"},
-  "ㄌ／ㄋ":{practice:["拉—拿","來—奶","老—腦","藍—南","亮—尿"],tip:"發ㄌ時舌尖輕碰上齒齦，氣流從舌頭兩側通過；發ㄋ時氣流由鼻腔通過。可先分開練，再練最小對立詞。"},
-  "ㄓ／ㄗ":{practice:["知—資","張—髒","主—組"],tip:"ㄓ需要舌尖微微捲起；ㄗ的舌尖靠近下齒背。先用鏡子觀察舌位，再由單音進入詞語。"},
-  "ㄔ／ㄘ":{practice:["吃—雌","長—藏","初—粗"],tip:"ㄔ需要舌尖微捲並送氣；ㄘ舌尖靠近下齒背並送氣。可用薄紙比較兩者氣流與舌位。"},
-  "ㄕ／ㄙ":{practice:["詩—司","山—三","是—四"],tip:"ㄕ需要舌尖微捲；ㄙ的舌尖靠近下齒背。先慢速拉長摩擦音，再接上韻母。"},
-  "ㄐ／ㄑ／ㄒ":{practice:["雞—七—西","家—掐—蝦","精—青—星"],tip:"三個音都在舌面前部形成；可先區分是否送氣，再利用鏡子與慢速示範練習。"},
-  "ㄣ／ㄥ":{practice:["真—爭","盆—棚","身—生"],tip:"ㄣ收音位置較前；ㄥ的舌根較後並帶鼻音。可先延長韻尾，再比較口腔共鳴位置。"},
-  "ㄢ／ㄤ":{practice:["班—幫","看—抗","南—囊"],tip:"ㄢ收音位置較前；ㄤ的舌根較後。可用誇張慢速示範，先練韻母再放回詞語。"},
-  "ㄧㄣ／ㄧㄥ":{practice:["音—英","近—靜","心—星"],tip:"ㄧㄣ收音較前；ㄧㄥ的舌根較後。可先分辨尾音，再加入前面的聲母。"},
-  "ㄧㄤ／ㄧㄠ":{practice:["亮—料","香—消","將—交"],tip:"ㄧㄤ最後要保留後鼻音；ㄧㄠ最後滑向ㄨ音。可先分段慢念，再逐漸加快。"},
-  "介符":{practice:["ㄧ—ㄨ—ㄩ","家—瓜","街—追","學—說"],tip:"先單獨分辨ㄧ、ㄨ、ㄩ，再接上相同韻符進行比較。"},
-  "多音節語句":{practice:["先分成2至4字短語","逐段仿說","最後串成完整句子"],tip:"先用節奏、拍手或圖卡標示每個音節，再由短語逐步延長，避免一次要求完整長句。"}
+  "ㄅ／ㄆ":{practice:["爸—怕","飽—跑","布—鋪","白—排"],tip:"ㄅ不送氣、ㄆ需明顯送氣。可讓學生手背或薄紙放在嘴前約5公分，比較發ㄆ時明顯噴出的氣流。"},
+  "ㄉ／ㄊ":{practice:["大—踏","肚—兔","刀—掏","豆—透"],tip:"ㄉ與ㄊ舌尖都頂住上齒齦，差別在ㄊ放開時要送出一口氣。可搭配手背感受氣流強弱。"},
+  "ㄍ／ㄎ":{practice:["哥—科","姑—哭","瓜—誇","果—顆"],tip:"ㄍ與ㄎ皆由舌根抬起碰軟顎發音；發ㄎ時需用力送氣，可先練習輕咳感受舌根位置與氣流。"},
+  "ㄗ／ㄘ":{practice:["字—次","早—草","走—湊","祖—粗"],tip:"舌尖平放靠近下齒背，ㄗ不送氣、ㄘ要送氣。可用薄紙觀察發ㄘ時的噴氣動作。"},
+  "ㄓ／ㄔ":{practice:["知—吃","住—處","桌—戳","真—春"],tip:"舌尖微向上捲起，ㄓ不送氣、ㄔ需明顯送氣。先慢速固定捲舌位置再比較送氣差異。"},
+  "ㄐ／ㄑ／ㄒ":{practice:["雞—七—西","家—掐—蝦","精—青—星"],tip:"三個音都在舌面前部形成：ㄐ不送氣、ㄑ要送氣、ㄒ則是舌面留縫讓氣持續摩擦吹出。"},
+  "ㄈ／ㄅ／ㄆ":{practice:["發—八","飛—杯","風—崩","飯—辦"],tip:"發ㄈ時上排門牙輕碰下嘴唇，讓氣持續吹出；發ㄅ／ㄆ時則是雙唇完全閉合再放開。"},
+  "ㄈ／ㄏ":{practice:["花—發","灰—飛","湖—福","紅—逢"],tip:"ㄈ需上齒輕咬下唇（唇齒音）；ㄏ則是嘴巴微張、雙唇不碰牙齒，氣流從喉嚨後方的舌根呼出（像哈氣）。"},
+  "ㄌ／ㄋ":{practice:["拉—拿","來—奶","老—腦","藍—南","亮—尿"],tip:"發ㄌ時舌尖輕碰上齒齦、氣流從舌頭兩側出來；發ㄋ時氣流從鼻子出來（輕摸鼻翼會感到微微震動）。"},
+  "ㄌ／ㄖ":{practice:["來—然","路—入","老—擾","梨—日"],tip:"發ㄌ時舌尖直接點一下上齒齦再彈開；發ㄖ時舌尖微捲但不碰死上顎，保留縫隙讓聲音摩擦出來。"},
+  "ㄉ／ㄍ":{practice:["大—尬","豆—夠","多—鍋","低—哥"],tip:"區分舌尖與舌根：發ㄉ時舌尖往前頂住上門牙後方；發ㄍ時舌尖放鬆放下、改由舌頭後段（舌根）往上抬。"},
+  "ㄊ／ㄎ":{practice:["他—咖","兔—褲","頭—口","太—開"],tip:"發ㄊ時舌尖往前頂上齒齦並送氣；發ㄎ時舌尖放低，改用舌根往上頂再送氣（可藉輕咳找舌根位置）。"},
+  "ㄓ／ㄗ":{practice:["知—資","張—髒","主—組","紙—子"],tip:"ㄓ需要舌尖微微往上捲起靠近硬顎；ㄗ的舌尖平放靠近下齒背。可配合鏡子觀察舌尖高低。"},
+  "ㄔ／ㄘ":{practice:["吃—雌","長—藏","初—粗","車—測"],tip:"ㄔ需舌尖微捲並送氣；ㄘ舌尖平放靠近下齒背並送氣。先定住舌位再送氣。"},
+  "ㄕ／ㄙ":{practice:["詩—司","山—三","是—四","書—蘇"],tip:"ㄕ需舌尖微捲留縫摩擦出聲；ㄙ的舌尖平放靠近下齒背。可先單獨拉長「ㄕ—」與「ㄙ—」聽辨高低音色。"},
+  "ㄕ／ㄖ":{practice:["詩—日","書—如","山—然","手—揉"],tip:"舌尖同樣微捲，但ㄕ是清音（聲帶不震動，純氣流聲），ㄖ是濁音（摸喉嚨會感覺聲帶明顯震動）。"},
+  "ㄗ／ㄘ／ㄙ":{practice:["資—雌—司","早—草—掃","在—菜—賽"],tip:"平舌音家族：ㄗ／ㄘ舌尖要先貼住齒背再放開成縫（塞擦音），ㄙ則從頭到尾保留細縫持續吹氣（擦音）。"},
+  "ㄓ／ㄔ／ㄕ":{practice:["知—吃—詩","住—處—樹","張—昌—傷"],tip:"翹舌音家族：ㄓ／ㄔ舌尖微捲先頂住再放開（ㄔ要送氣），ㄕ則不頂死、直接留縫持續吹出摩擦氣流。"},
+  "聲母省略":{practice:["拿—啊","兔—物","哥—鵝","花—哇"],tip:"學生容易略過字首子音、直接發出後面的母音。練習時可放慢速度，先誇張做出字首嘴型或舌位，再滑向韻母。"},
+  "聲母添加":{practice:["安—班","鵝—哥","衣—低","屋—布"],tip:"零聲母字起音時雙唇與舌尖應自然放鬆打開，避免預先緊閉雙唇或頂住舌尖而多出子音。"},
+  "其他聲母替代":{practice:["先單音節慢速聽辨","鏡前觀察嘴型與舌位","再進入雙字詞對比"],tip:"此組聲母的發音部位或送氣／摩擦方式發生替代。建議先抽離單字，透過鏡子確認雙唇與舌尖位置後再放回詞語。"},
+  "ㄣ／ㄥ":{practice:["真—爭","盆—棚","身—生","陳—成"],tip:"發ㄣ時收音舌尖要往上頂住上齒齦；發ㄥ時舌尖放平不碰齒齦，嘴巴微開讓舌根後縮帶出後鼻共鳴。"},
+  "ㄢ／ㄤ":{practice:["班—幫","看—抗","南—囊","飯—放"],tip:"發ㄢ時嘴型較扁、結尾舌尖頂住上齒齦；發ㄤ時嘴巴張得較大較圓、結尾舌尖放下由鼻腔後段共鳴。"},
+  "ㄧㄣ／ㄧㄥ":{practice:["音—英","近—靜","心—星","林—鈴"],tip:"先發ㄧ，接ㄣ時舌尖順勢往上頂住上齒齦收音；接ㄥ時舌尖留在下方、口腔後段微開帶出後鼻音。"},
+  "ㄨㄣ／ㄨㄥ":{practice:["溫—翁","輪—龍","春—充","困—空"],tip:"ㄨㄣ結尾舌尖需往前頂住上齒齦；ㄨㄥ嘴巴保持圓唇、舌根後縮形成渾厚的後鼻音。"},
+  "ㄧㄤ／ㄧㄠ":{practice:["亮—料","香—消","將—交","羊—搖"],tip:"ㄧㄤ結尾要維持張口並帶出鼻音共鳴；ㄧㄠ結尾沒有鼻音，嘴唇要往中間收圓滑向ㄨ。"},
+  "ㄢ／ㄞ":{practice:["班—掰","慢—賣","乾—該","藍—來"],tip:"ㄢ結尾舌尖必須確實頂到上齒齦發出鼻音；若舌尖沒頂上去就會變成複韻母ㄞ。"},
+  "ㄤ／ㄠ":{practice:["幫—包","湯—掏","康—考","房—袍"],tip:"ㄤ結尾需打開鼻腔發出後鼻音；ㄠ則是雙唇逐漸收圓滑向ㄨ音、沒有鼻音。"},
+  "ㄣ／ㄟ":{practice:["本—北","門—煤","分—飛","肯—給"],tip:"ㄣ結尾舌尖需頂住上齒齦並帶鼻音；ㄟ則是嘴角微向兩側拉開滑向ㄧ音、無鼻音。"},
+  "ㄛ／ㄜ／ㄡ":{practice:["波—歌—勾","婆—河—猴","摸—科—口"],tip:"ㄛ需圓唇、ㄜ嘴角微展不圓唇、ㄡ則由ㄛ繼續收小嘴唇滑向ㄨ。可用鏡子對照圓唇與展唇變化。"},
+  "其他韻母替代":{practice:["拉長韻母慢速仿說","確認嘴型圓展與鼻音收尾","再接回聲母拼讀"],tip:"注意母音開口度、圓展唇變化以及韻尾（鼻音或複韻母滑音）是否發完整，建議把韻母拉長慢念。"},
+  "介符":{practice:["ㄧ—ㄨ—ㄩ","家—瓜","街—追","學—說","月—夜"],tip:"介音決定拼讀中段的嘴型：ㄧ展唇、ㄨ圓唇噘起、ㄩ圓唇但舌位在前（先發ㄧ再把嘴唇收圓不動舌頭）。"},
+  "聲調混淆":{practice:["媽—麻—馬—罵","湯—糖—躺—燙","衣—移—椅—意"],tip:"聲母與韻母已接近正確，主要為聲調高低升降偏誤（尤以二聲上揚、三聲降升最常混淆），可搭配手勢畫出聲調曲線輔助。"},
+  "多音節語句":{practice:["先拆成2至3字短語","拍手打節奏逐字慢念","熟練後再串成整句"],tip:"長句容易出現漏字、吃字或順序顛倒。建議先用手指或拍手點出每個音節節拍，分段練熟後再連貫說出。"}
 };
 
 function pronunciationHanText(value){
   return (String(value||"").match(/\p{Script=Han}+/gu)||[]).join("");
+}
+
+function pronunciationHanChars(value){
+  return Array.from(pronunciationHanText(value));
 }
 
 function isExcludedPronunciationInput(value){
@@ -283,17 +356,19 @@ function pronunciationFinalComponents(finalPart){
 }
 
 function pronunciationSyllables(text){
-  const source=pronunciationHanText(text);
-  if(!source||!window.pinyinPro||typeof window.pinyinPro.pinyin!=="function")return [];
+  const chars=pronunciationHanChars(text);
+  if(!chars.length||!window.pinyinPro||typeof window.pinyinPro.pinyin!=="function")return [];
+  ensureTaiwanCustomPinyin();
+  const source=chars.join("");
   try{
-    return window.pinyinPro.pinyin(source,{toneType:"num",type:"array"}).map(raw=>{
+    return window.pinyinPro.pinyin(source,{toneType:"num",type:"array"}).map((raw,idx)=>{
       const normalized=String(raw||"").toLowerCase().replace(/ü/g,"v");
       const toneMatch=normalized.match(/([0-5])$/);
       const tone=toneMatch?toneMatch[1]:"";
       const plain=normalized.replace(/[0-5]$/g,"");
       const final=pronunciationFinal(plain);
       const components=pronunciationFinalComponents(final);
-      return {raw:normalized,plain,tone,initial:pronunciationInitial(plain),final,medial:components.medial,rhyme:components.rhyme};
+      return {char:chars[idx]||"",raw:normalized,plain,tone,initial:pronunciationInitial(plain),final,medial:components.medial,rhyme:components.rhyme};
     }).filter(item=>item.plain&&/[a-zv]/.test(item.plain));
   }catch(error){
     console.warn("發音分析拼音轉換失敗",error);
@@ -301,17 +376,37 @@ function pronunciationSyllables(text){
   }
 }
 
+function pronunciationMatchingRules(left,right,part){
+  if(!left||!right||left===right)return [];
+  return PRONUNCIATION_CONFUSION_RULES.filter(rule=>rule.part===part&&rule.members.has(left)&&rule.members.has(right));
+}
+
 function pronunciationRelatedPart(left,right,part){
-  if(!left||!right||left===right)return false;
-  return PRONUNCIATION_CONFUSION_RULES.some(rule=>rule.part===part&&rule.members.has(left)&&rule.members.has(right));
+  return pronunciationMatchingRules(left,right,part).length>0;
+}
+
+function pronunciationFinalsClose(leftSyllable,rightSyllable){
+  if(!leftSyllable||!rightSyllable)return false;
+  if(leftSyllable.final===rightSyllable.final||leftSyllable.rhyme===rightSyllable.rhyme)return true;
+  return pronunciationRelatedPart(leftSyllable.final,rightSyllable.final,"final");
+}
+
+function pronunciationInitialsClose(leftSyllable,rightSyllable){
+  if(!leftSyllable||!rightSyllable)return false;
+  if(leftSyllable.initial===rightSyllable.initial)return true;
+  return pronunciationRelatedPart(leftSyllable.initial,rightSyllable.initial,"initial");
 }
 
 function pronunciationSubstitutionCost(left,right){
-  if(left.plain===right.plain)return left.tone===right.tone?0:.1;
+  if(left.plain===right.plain)return left.tone===right.tone?0:.12;
   if(left.initial===right.initial&&left.final===right.final)return .15;
-  if(pronunciationRelatedPart(left.initial,right.initial,"initial")&&left.final===right.final)return .35;
-  if(left.initial===right.initial&&pronunciationRelatedPart(left.final,right.final,"final"))return .35;
-  if(pronunciationRelatedPart(left.initial,right.initial,"initial")||pronunciationRelatedPart(left.final,right.final,"final"))return .65;
+  if(pronunciationRelatedPart(left.initial,right.initial,"initial")&&left.final===right.final)return .32;
+  if(left.initial===right.initial&&pronunciationRelatedPart(left.final,right.final,"final"))return .32;
+  if(left.initial===right.initial&&left.rhyme===right.rhyme)return .38;
+  if((left.initial==="∅"||right.initial==="∅")&&left.final===right.final)return .42;
+  if(left.final===right.final||left.rhyme===right.rhyme)return .55;
+  if(left.initial===right.initial)return .6;
+  if(pronunciationRelatedPart(left.initial,right.initial,"initial")||pronunciationRelatedPart(left.final,right.final,"final"))return .68;
   return 1;
 }
 
@@ -347,47 +442,89 @@ function pronunciationErrorCountMap(data){
 }
 
 function weightedPronunciationRecords(data){
-  return (Array.isArray(data&&data.speechInputRecords)?data.speechInputRecords:[]).map(record=>{
+  const rawRecords=(Array.isArray(data&&data.speechInputRecords)?data.speechInputRecords:[]).map(record=>{
     const item=record&&typeof record==="object"?record:{};
     return {target:String(item.target||"").trim(),input:String(item.input||"").trim(),correct:item.correct===true};
-  }).filter(item=>!item.correct&&pronunciationHanText(item.target)&&pronunciationHanText(item.input)&&!isExcludedPronunciationInput(item.input))
-    .map(record=>({...record,weight:1}));
+  }).filter(item=>!item.correct&&pronunciationHanText(item.target)&&pronunciationHanText(item.input)&&!isExcludedPronunciationInput(item.input));
+
+  if(!rawRecords.length)return [];
+  const countMap=pronunciationErrorCountMap(data);
+  const perTargetRawCount=new Map();
+  rawRecords.forEach(r=>perTargetRawCount.set(r.target,(perTargetRawCount.get(r.target)||0)+1));
+
+  return rawRecords.map(record=>{
+    const totalForTarget=Math.max(0,Number(countMap[record.target])||0);
+    const rawCount=perTargetRawCount.get(record.target)||1;
+    const inferredWeight=totalForTarget>rawCount&&rawCount===1?Math.min(3,totalForTarget):1;
+    return {...record,weight:inferredWeight};
+  });
 }
 
-function pronunciationFinalsClose(left,right){
-  return left===right||pronunciationRelatedPart(left,right,"final");
+function pronunciationSyllableZhuyin(syllable){
+  if(!syllable)return "";
+  const ini=syllable.initial!=="∅"?pronunciationSymbol("sound",syllable.initial):"";
+  const med=syllable.medial!=="NONE"?pronunciationSymbol("medial",syllable.medial):"";
+  const rhy=syllable.rhyme!=="NONE"?pronunciationSymbol("rhyme",syllable.rhyme):"";
+  const toneMap={"1":"","2":"ˊ","3":"ˇ","4":"ˋ","5":"˙","0":"˙"};
+  const toneMark=toneMap[syllable.tone]??"";
+  const body=`${ini}${med}${rhy}`||syllable.plain;
+  return toneMark==="˙"?`˙${body}`:`${body}${toneMark}`;
 }
 
 function pronunciationExampleText(record){
-  return `${record.target} → ${record.input}`;
+  const base=`${record.target} → ${record.input}`;
+  return record.pairNote?`${base}（${record.pairNote}）`:base;
 }
 
 function pronunciationSymbol(part,value){
   return (PRONUNCIATION_SYMBOLS[part]&&PRONUNCIATION_SYMBOLS[part][value])||String(value||"");
 }
 
-function pronunciationDirectionLabel(part,from,to){
-  const category={sound:"聲符",medial:"介符",rhyme:"韻符"}[part]||"發音";
-  return `${category}：${pronunciationSymbol(part,from)}→${pronunciationSymbol(part,to)}`;
+function pronunciationDirectionLabel(part,from,to,customCategory=""){
+  if(part==="sound"){
+    if(from!=="∅"&&to==="∅")return `聲母省略：略去 ${pronunciationSymbol("sound",from)}`;
+    if(from==="∅"&&to!=="∅")return `聲母添加：多出 ${pronunciationSymbol("sound",to)}`;
+    return `聲母替代：${pronunciationSymbol("sound",from)} → ${pronunciationSymbol("sound",to)}`;
+  }
+  if(part==="medial"){
+    if(from!=="NONE"&&to==="NONE")return `介音省略：略去 ${pronunciationSymbol("medial",from)}`;
+    if(from==="NONE"&&to!=="NONE")return `介音添加：多出 ${pronunciationSymbol("medial",to)}`;
+    return `介音混淆：${pronunciationSymbol("medial",from)} → ${pronunciationSymbol("medial",to)}`;
+  }
+  if(part==="rhyme"){
+    return `韻母替代：${pronunciationSymbol("rhyme",from)} → ${pronunciationSymbol("rhyme",to)}`;
+  }
+  if(part==="final"){
+    return `韻母替代：${pronunciationSymbol("final",from)} → ${pronunciationSymbol("final",to)}`;
+  }
+  if(part==="tone"){
+    return `聲調混淆：${pronunciationSymbol("tone",from)} → ${pronunciationSymbol("tone",to)}`;
+  }
+  return `${customCategory||"發音"}：${from} → ${to}`;
 }
 
 function pronunciationFrequentSummary(examples){
+  if(!examples||!examples.length)return "";
   const groups=new Map();
-  (examples||[]).forEach(record=>{
-    if(!groups.has(record.target))groups.set(record.target,[]);
-    const inputs=groups.get(record.target);
-    if(!inputs.includes(record.input))inputs.push(record.input);
+  examples.forEach(record=>{
+    if(!groups.has(record.target))groups.set(record.target,{inputs:[],notes:[]});
+    const entry=groups.get(record.target);
+    if(!entry.inputs.includes(record.input))entry.inputs.push(record.input);
+    if(record.pairNote&&!entry.notes.includes(record.pairNote))entry.notes.push(record.pairNote);
   });
-  const best=[...groups.entries()].sort((a,b)=>b[1].length-a[1].length||a[0].localeCompare(b[0],"zh-Hant"))[0];
-  if(!best)return "";
-  return `「${best[0]}」常出現「${best[1].slice(0,5).join("、")}」等辨識結果。`;
+  const sorted=[...groups.entries()].sort((a,b)=>b[1].inputs.length-a[1].inputs.length||a[0].localeCompare(b[0],"zh-Hant"));
+  return sorted.slice(0,2).map(([target,entry])=>{
+    const noteText=entry.notes.length?`（音節對照：${entry.notes.slice(0,2).join("；")}）`:"";
+    return `目標「${target}」辨識為「${entry.inputs.slice(0,4).join("、")}」${noteText}`;
+  }).join("；")+"。";
 }
 
 function pronunciationTeachingContent(item){
   const familyLabels=[...new Set((item.directions||[]).flatMap(direction=>direction.familyLabels?[...direction.familyLabels]:[direction.familyLabel]).filter(Boolean))];
-  if(item.label==="多音節語句")familyLabels.push("多音節語句");
+  if(item.label==="多音節語句（漏字／順序／節奏）")familyLabels.push("多音節語句");
   const rules=familyLabels.map(label=>PRONUNCIATION_TEACHING_RULES[label]).filter(Boolean);
   return {
+    categories:[...new Set((item.directions||[]).map(d=>d.categoryText).filter(Boolean))],
     practice:[...new Set(rules.flatMap(rule=>rule.practice||[]))].slice(0,8),
     tips:[...new Set(rules.map(rule=>rule.tip).filter(Boolean))]
   };
@@ -397,23 +534,37 @@ function mergeRelatedPronunciationStats(directionStats){
   const pairCandidates=[];
   for(let i=0;i<directionStats.length;i++)for(let j=i+1;j<directionStats.length;j++){
     const left=directionStats[i],right=directionStats[j];
-    if(left.part===right.part)continue;
+    const sameReversePair=left.part===right.part&&left.from===right.to&&left.to===right.from;
+    if(left.part===right.part&&!sameReversePair)continue;
     const overlap=[...left.recordIds].filter(id=>right.recordIds.has(id)).length;
     const ratio=overlap/Math.max(1,Math.min(left.recordIds.size,right.recordIds.size));
-    if(overlap>=3&&ratio>=.6)pairCandidates.push({left,right,overlap,ratio});
+    if(sameReversePair&&(left.count+right.count)>=3){
+      pairCandidates.push({left,right,overlap:left.count+right.count,ratio:1,bidirectional:true});
+    }else if(!sameReversePair&&overlap>=2&&ratio>=.6){
+      pairCandidates.push({left,right,overlap,ratio,bidirectional:false});
+    }
   }
-  pairCandidates.sort((a,b)=>b.overlap-a.overlap||b.ratio-a.ratio);
+  pairCandidates.sort((a,b)=>Number(b.bidirectional)-Number(a.bidirectional)||b.overlap-a.overlap||b.ratio-a.ratio);
   const used=new Set(),merged=[];
   pairCandidates.forEach(candidate=>{
     if(used.has(candidate.left.key)||used.has(candidate.right.key))return;
     used.add(candidate.left.key);used.add(candidate.right.key);
-    const partOrder={sound:0,medial:1,rhyme:2};
-    const directions=[candidate.left,candidate.right].sort((a,b)=>(partOrder[a.part]??9)-(partOrder[b.part]??9));
+    const partOrder={sound:0,medial:1,rhyme:2,final:2,tone:3};
+    const directions=[candidate.left,candidate.right].sort((a,b)=>(partOrder[a.part]??9)-(partOrder[b.part]??9)||b.count-a.count);
+    const totalCount=candidate.bidirectional
+      ? directions.reduce((s,d)=>s+d.count,0)
+      : Math.max(...directions.map(item=>item.count));
+    const mergedLabel=candidate.bidirectional
+      ? `${directions[0].label.split("：")[0]}：${pronunciationSymbol(directions[0].part,directions[0].from)} ⇄ ${pronunciationSymbol(directions[0].part,directions[0].to)}（雙向混淆）`
+      : directions.map(item=>item.label).join(" ＋ ");
     merged.push({
       key:directions.map(item=>item.key).join("+"),
-      label:directions.map(item=>item.label).join("及"),
-      count:Math.max(...directions.map(item=>item.count)),
-      countText:directions.map(item=>`${item.label} ${item.count}次`).join("；"),
+      label:mergedLabel,
+      count:totalCount,
+      affectedTargets:new Set(directions.flatMap(d=>[...(d.affectedTargets||[])])),
+      countText:candidate.bidirectional
+        ? `共 ${totalCount} 次（${directions.map(d=>`${pronunciationSymbol(d.part,d.from)}→${pronunciationSymbol(d.part,d.to)} ${d.count}次`).join("、")}）`
+        : directions.map(item=>`${item.label} ${item.count}次`).join("；"),
       examples:[...new Map(directions.flatMap(item=>item.examples).map(record=>[`${record.target}\u0000${record.input}`,record])).values()].slice(0,8),
       directions
     });
@@ -430,38 +581,98 @@ function renderPronunciationAnalysis(data){
     spokenSyllables:pronunciationSyllables(record.input)
   })).filter(record=>record.targetSyllables.length&&record.spokenSyllables.length);
   const effectiveCount=prepared.reduce((sum,record)=>sum+record.weight,0);
-  const reminder='<div class="pronunciationAnalysisNote">本結果依瀏覽器語音辨識文字自動推測，僅供教師安排發音練習參考，不作為構音或醫療診斷。</div>';
-  if(effectiveCount<5)return "";
+  const distinctTargets=new Set(prepared.map(r=>r.target));
+  const reminder='<div class="pronunciationAnalysisNote">本分析根據瀏覽器語音辨識文字與國語音韻結構（聲母、介音、韻母、聲調與音節長度）自動比對推測，僅供教師規劃教學與發音練習參考，不作為醫療或語言治療之正式構音診斷。</div>';
+  if(effectiveCount<2)return "";
+
+  const minPatternCount=effectiveCount>=5?3:2;
   const directionStats=new Map();
-  const recordHits=new Map();
-  const multiSyllable={label:"多音節語句",count:0,examples:[],typeCounts:{漏字:0,增字:0,音節替換:0,音節順序改變:0,只說出部分內容:0}};
-  const addExample=(item,record)=>{
-    if(!item.examples.some(existing=>existing.target===record.target&&existing.input===record.input)&&item.examples.length<8)item.examples.push({target:record.target,input:record.input});
+  const multiSyllable={label:"多音節語句（漏字／順序／節奏）",count:0,affectedTargets:new Set(),examples:[],typeCounts:{漏字:0,增字:0,音節替換:0,音節順序顛倒:0,只說出部分詞語:0}};
+  const addExample=(item,record,pairNote="")=>{
+    const existing=item.examples.find(ex=>ex.target===record.target&&ex.input===record.input);
+    if(existing){
+      if(pairNote&&!existing.pairNote)existing.pairNote=pairNote;
+      return;
+    }
+    if(item.examples.length<8)item.examples.push({target:record.target,input:record.input,pairNote});
   };
-  const addDirection=(rule,part,from,to,weight,record,recordIndex)=>{
+  const addDirection=(familyLabel,categoryText,part,from,to,weight,record,recordIndex,pairNote="")=>{
     const key=`${part}:${from}>${to}`;
-    if(!directionStats.has(key))directionStats.set(key,{key,part,from,to,familyLabels:new Set(),label:pronunciationDirectionLabel(part,from,to),count:0,examples:[],recordIds:new Set()});
+    if(!directionStats.has(key)){
+      directionStats.set(key,{
+        key,part,from,to,
+        familyLabels:new Set(),
+        categoryText,
+        label:pronunciationDirectionLabel(part,from,to,categoryText),
+        count:0,
+        examples:[],
+        recordIds:new Set(),
+        affectedTargets:new Set()
+      });
+    }
     const item=directionStats.get(key);
-    item.familyLabels.add(rule.label);
-    item.count+=weight;item.recordIds.add(recordIndex);addExample(item,record);
-    if(!recordHits.has(recordIndex))recordHits.set(recordIndex,new Set());
-    recordHits.get(recordIndex).add(key);
+    if(familyLabel)item.familyLabels.add(familyLabel);
+    if(categoryText&&!item.categoryText)item.categoryText=categoryText;
+    item.count+=weight;
+    item.recordIds.add(recordIndex);
+    item.affectedTargets.add(record.target);
+    addExample(item,record,pairNote);
   };
+
   prepared.forEach((record,recordIndex)=>{
     const aligned=alignPronunciationSyllables(record.targetSyllables,record.spokenSyllables);
     aligned.forEach(pair=>{
       if(pair.type!=="pair"||!pair.target||!pair.spoken)return;
-      PRONUNCIATION_CONFUSION_RULES.forEach(rule=>{
-        const left=pair.target[rule.part],right=pair.spoken[rule.part];
-        if(left===right||!rule.members.has(left)||!rule.members.has(right))return;
-        if(rule.part==="initial"&&!pronunciationFinalsClose(pair.target.final,pair.spoken.final))return;
-        if(rule.part==="initial")addDirection(rule,"sound",left,right,record.weight,record,recordIndex);
-        else if(pair.target.rhyme!==pair.spoken.rhyme)addDirection(rule,"rhyme",pair.target.rhyme,pair.spoken.rhyme,record.weight,record,recordIndex);
-      });
-      if(pair.target.medial!==pair.spoken.medial&&pair.target.rhyme===pair.spoken.rhyme){
-        addDirection({label:"介符"},"medial",pair.target.medial,pair.spoken.medial,record.weight,record,recordIndex);
+      const tSyl=pair.target,sSyl=pair.spoken;
+      if(tSyl.plain===sSyl.plain&&tSyl.tone===sSyl.tone)return;
+      const charPairNote=`「${tSyl.char||tSyl.plain}」${pronunciationSyllableZhuyin(tSyl)} →「${sSyl.char||sSyl.plain}」${pronunciationSyllableZhuyin(sSyl)}`;
+
+      // 1. 僅聲調差異（聲韻完全相同，聲調不同）
+      if(tSyl.plain===sSyl.plain&&tSyl.tone&&sSyl.tone&&tSyl.tone!==sSyl.tone){
+        addDirection("聲調混淆","聲調高低升降偏誤","tone",tSyl.tone,sSyl.tone,record.weight,record,recordIndex,charPairNote);
+        return;
+      }
+
+      // 2. 聲母比對（韻母相同或相近時，確認聲母偏誤）
+      if(tSyl.initial!==sSyl.initial&&pronunciationFinalsClose(tSyl,sSyl)){
+        const matchedInitialRules=pronunciationMatchingRules(tSyl.initial,sSyl.initial,"initial")
+          .sort((a,b)=>a.members.size-b.members.size);
+        if(matchedInitialRules.length){
+          const bestRule=matchedInitialRules[0];
+          addDirection(bestRule.label,bestRule.category,"sound",tSyl.initial,sSyl.initial,record.weight,record,recordIndex,charPairNote);
+        }else if(tSyl.initial!=="∅"&&sSyl.initial==="∅"){
+          addDirection("聲母省略","字首子音省略（零聲母化）","sound",tSyl.initial,"∅",record.weight,record,recordIndex,charPairNote);
+        }else if(tSyl.initial==="∅"&&sSyl.initial!=="∅"){
+          addDirection("聲母添加","零聲母字首多出子音","sound","∅",sSyl.initial,record.weight,record,recordIndex,charPairNote);
+        }else{
+          addDirection("其他聲母替代","聲母發音部位／方法替代","sound",tSyl.initial,sSyl.initial,record.weight,record,recordIndex,charPairNote);
+        }
+      }
+
+      // 3. 介音比對（ㄧ／ㄨ／ㄩ 省略、添加或替換，且主要韻符相同）
+      if(tSyl.medial!==sSyl.medial&&tSyl.rhyme===sSyl.rhyme&&pronunciationInitialsClose(tSyl,sSyl)){
+        addDirection("介符","介音（ㄧ／ㄨ／ㄩ）圓展唇或省略偏誤","medial",tSyl.medial,sSyl.medial,record.weight,record,recordIndex,charPairNote);
+      }
+
+      // 4. 韻母比對（聲母相同或相近時，確認韻母偏誤）
+      if(tSyl.final!==sSyl.final&&pronunciationInitialsClose(tSyl,sSyl)){
+        const matchedFinalRules=pronunciationMatchingRules(tSyl.final,sSyl.final,"final")
+          .sort((a,b)=>a.members.size-b.members.size);
+        if(matchedFinalRules.length){
+          const bestRule=matchedFinalRules[0];
+          const useWholeFinal=PRONUNCIATION_SYMBOLS.final[tSyl.final]&&PRONUNCIATION_SYMBOLS.final[sSyl.final]&&(tSyl.medial!=="NONE"||sSyl.medial!=="NONE");
+          if(useWholeFinal){
+            addDirection(bestRule.label,bestRule.category,"final",tSyl.final,sSyl.final,record.weight,record,recordIndex,charPairNote);
+          }else if(tSyl.rhyme!==sSyl.rhyme){
+            addDirection(bestRule.label,bestRule.category,"rhyme",tSyl.rhyme,sSyl.rhyme,record.weight,record,recordIndex,charPairNote);
+          }
+        }else if(tSyl.rhyme!==sSyl.rhyme&&tSyl.medial===sSyl.medial){
+          addDirection("其他韻母替代","韻母開口度或鼻音韻尾偏誤","rhyme",tSyl.rhyme,sSyl.rhyme,record.weight,record,recordIndex,charPairNote);
+        }
       }
     });
+
+    // 5. 多音節詞句結構比對（3 音節以上）
     if(record.targetSyllables.length>=3){
       const deletionCount=aligned.filter(item=>item.type==="delete").length;
       const insertionCount=aligned.filter(item=>item.type==="insert").length;
@@ -475,34 +686,52 @@ function renderPronunciationAnalysis(data){
       if(deletionCount)types.push("漏字");
       if(insertionCount)types.push("增字");
       if(substitutionCount)types.push("音節替換");
-      if(orderChanged)types.push("音節順序改變");
-      if(partialAnswer)types.push("只說出部分內容");
-      if(types.length){
-        multiSyllable.count+=record.weight;addExample(multiSyllable,record);
-        types.forEach(type=>multiSyllable.typeCounts[type]+=record.weight);
+      if(orderChanged)types.push("音節順序顛倒");
+      if(partialAnswer)types.push("只說出部分詞語");
+      if(types.length&&(deletionCount||insertionCount||orderChanged||partialAnswer)){
+        multiSyllable.count+=record.weight;
+        multiSyllable.affectedTargets.add(record.target);
+        const structNote=types.filter(t=>t!=="音節替換").join("、")||types.join("、");
+        addExample(multiSyllable,record,`${record.targetSyllables.length}音節→${record.spokenSyllables.length}音節：${structNote}`);
+        types.forEach(type=>multiSyllable.typeCounts[type]=(multiSyllable.typeCounts[type]||0)+record.weight);
       }
     }
   });
-  const phonetic=mergeRelatedPronunciationStats([...directionStats.values()].filter(item=>item.count>=3))
-    .sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label,"zh-Hant"))
-    .slice(0,2);
+
+  const phonetic=mergeRelatedPronunciationStats([...directionStats.values()].filter(item=>item.count>=minPatternCount))
+    .sort((a,b)=>b.count-a.count||(b.affectedTargets?.size||0)-(a.affectedTargets?.size||0)||a.label.localeCompare(b.label,"zh-Hant"))
+    .slice(0,4);
   const ranked=[...phonetic];
-  if(multiSyllable.count>=3)ranked.push(multiSyllable);
+  if(multiSyllable.count>=minPatternCount)ranked.push(multiSyllable);
   ranked.sort((a,b)=>b.count-a.count||a.label.localeCompare(b.label,"zh-Hant"));
   ranked.forEach((item,index)=>item.rank=index+1);
-  if(!ranked.length)return "";
+
+  if(!ranked.length){
+    if(effectiveCount>=3){
+      const sampleList=prepared.slice(0,3).map(r=>`「${esc(r.target)} → ${esc(r.input)}」`).join("、");
+      return `<div class="pronunciationAnalysis"><div class="pronunciationAnalysisTitle">可能的發音困難分析（已分析 ${effectiveCount} 次語音錯誤紀錄，涉及 ${distinctTargets.size} 個題目）</div><div class="pronunciationAnalysisMessage">目前錯誤分散於不同音節（如 ${sampleList}），尚未集中出現在單一固定聲母或韻母偏誤型態；可能與說話音量、語速過快、環境收音或詞彙熟悉度有關，建議觀察後續作答是否出現固定替代規律。</div>${reminder}</div>`;
+    }
+    return "";
+  }
+
   const rows=ranked.map(item=>{
     const teaching=pronunciationTeachingContent(item);
     const frequent=pronunciationFrequentSummary(item.examples);
-    const typeSummary=item.label==="多音節語句"?Object.entries(item.typeCounts).filter(([,count])=>count>0).sort((a,b)=>b[1]-a[1]).map(([type,count])=>`${type}${count}次`).join("、"):"";
+    const targetScopeCount=item.affectedTargets?item.affectedTargets.size:0;
+    const confidenceTag=item.count>=5||targetScopeCount>=2?"高頻穩定型態":"初步觀察型態";
+    const categoryLine=teaching.categories.length?`${teaching.categories.join(" ＋ ")}（${confidenceTag}｜跨 ${targetScopeCount||1} 題）`:(item.label.includes("多音節")?`語句音節結構與流暢度（${confidenceTag}｜跨 ${targetScopeCount||1} 題）`:"");
+    const typeSummary=item.label.includes("多音節")?Object.entries(item.typeCounts).filter(([,count])=>count>0).sort((a,b)=>b[1]-a[1]).map(([type,count])=>`${type} ${count}次`).join("、"):"";
     const details=[
-      frequent?`<div class="pronunciationAnalysisDetailLine"><b>錯誤摘要：</b>${esc(frequent)}</div>`:"",
-      typeSummary?`<div class="pronunciationAnalysisDetailLine"><b>錯誤類型：</b>${esc(typeSummary)}</div>`:"",
-      teaching.practice.length?`<div class="pronunciationAnalysisDetailLine"><b>建議練習：</b>${esc(teaching.practice.join("、"))}</div>`:""
+      categoryLine?`<div class="pronunciationAnalysisDetailLine"><b>偏誤類型：</b>${esc(categoryLine)}</div>`:"",
+      frequent?`<div class="pronunciationAnalysisDetailLine"><b>音節對照：</b>${esc(frequent)}</div>`:"",
+      typeSummary?`<div class="pronunciationAnalysisDetailLine"><b>結構表現：</b>${esc(typeSummary)}</div>`:"",
+      teaching.tips.length?`<div class="pronunciationAnalysisDetailLine"><b>構音引導：</b>${esc(teaching.tips.join(" "))}</div>`:"",
+      teaching.practice.length?`<div class="pronunciationAnalysisDetailLine"><b>建議對立詞練習：</b>${esc(teaching.practice.join("、"))}</div>`:""
     ].filter(Boolean).join("");
     return `<div class="pronunciationAnalysisRow"><span>${item.rank}.</span><b>${esc(item.label)}</b><span>${esc(item.countText||`${item.count}次`)}</span><span>${esc(item.examples[0]?pronunciationExampleText(item.examples[0]):"—")}</span></div><div class="pronunciationAnalysisDetail">${details}</div>`;
   }).join("");
-  return `<div class="pronunciationAnalysis"><div class="pronunciationAnalysisTitle">可能的發音困難分析</div><div class="pronunciationAnalysisTable"><div class="pronunciationAnalysisRow header"><span>順位</span><span>練習重點</span><span>出現次數</span><span>代表例子</span></div>${rows}</div>${reminder}</div>`;
+
+  return `<div class="pronunciationAnalysis"><div class="pronunciationAnalysisTitle">可能的發音困難分析（共分析 ${effectiveCount} 次語音錯誤｜涵蓋 ${distinctTargets.size} 個題目）</div><div class="pronunciationAnalysisTable"><div class="pronunciationAnalysisRow header"><span>順位</span><span>練習重點（偏誤方向）</span><span>出現次數</span><span>代表例子（目標→辨識）</span></div>${rows}</div>${reminder}</div>`;
 }
 
 function formatStudentInputRecords(data,writingLabel="書寫輸入"){
@@ -514,9 +743,21 @@ function formatStudentInputRecords(data,writingLabel="書寫輸入"){
     const target=String(item.target||"").trim();
     return `<span>${target?`「${esc(target)}」→ `:""}${esc(input)}</span>`;
   }).filter(Boolean).join("、");
+  const strokeRecords=(Array.isArray(data&&data.strokeWritingRecords)?data.strokeWritingRecords:[])
+    .filter(r=>r&&typeof r==="object"&&String(r.target||"").trim());
+  const strokeMistakes=strokeRecords
+    .filter(r=>Number(r.totalMistakes||0)>0||r.hintUsed)
+    .map(r=>{
+      const t=esc(String(r.target||"").trim());
+      const m=Math.max(0,Number(r.totalMistakes||0));
+      const h=r.hintUsed?"（含提示）":"";
+      return `<span>「${t}」${m>0?`錯 ${m} 筆${h}`:"使用提示"}</span>`;
+    }).join("、");
+  const strokeSummary=strokeMistakes||(strokeRecords.length?`<span>逐筆筆順全對（${strokeRecords.length} 字）</span>`:"");
   const writingInputs=formatRecords(data&&data.writingInputRecords);
   const speechInputs=formatRecords(data&&data.speechInputRecords);
   return [
+    strokeSummary?`<div><b>筆順評量：</b>${strokeSummary}</div>`:"",
     writingInputs?`<div><b>${esc(writingLabel)}：</b>${writingInputs}</div>`:"",
     speechInputs?`<div><b>語音輸入：</b>${speechInputs}</div>`:""
   ].filter(Boolean).join("")||"—";
@@ -842,6 +1083,9 @@ async function render(docs){
     const isReading=t.taskMode==="reading";
     const recognitionInfo=`<div class="meta">辨識方式：${recognitionEngineName(t.recognitionEngine)}</div>`;
     const workflowInfo=t.taskMode==="reading"||["text","ocr"].includes(t.recognitionEngine)&&t.skipPhotoRecognition?'<div class="meta">辨識流程：僅語音辨識（取消拍照辨識）</div>':"";
+    const audioItems=Array.isArray(t.audioRequiredClasses)
+      ? t.audioRequiredClasses.filter(name=>(t.targetClasses||[]).includes(name))
+      : [];
     let resultDocs=[],resultError="";
 
     try{
@@ -879,13 +1123,14 @@ async function render(docs){
       const hasFiveWrong=imageErrors.fiveOrMore.length||audioErrors.fiveOrMore.length||legacyErrors.fiveOrMore.length;
       const hasGeneralError=imageErrors.twoOnly.length||imageErrors.threeToFour.length||audioErrors.twoOnly.length||audioErrors.threeToFour.length||legacyErrors.twoOnly.length||legacyErrors.threeToFour.length;
       const studentInputs=formatStudentInputRecords(d,"書寫輸入");
+      const pronunciationAnalysis=(isReading||audioItems.length)?renderPronunciationAnalysis(d):"";
       return `<div class="rr inputResultRow${hasFiveWrong?" hasFiveWrong":hasGeneralError?" hasAnyError":""}">
         <span>${esc(d.studentName||"未命名")}</span>
         <span>${d.progress||0}%</span>
         <span>${resultStatusText(d.status)}</span>
         <span>${incorrectText||"—"}</span>
         <span class="studentInputRecords">${studentInputs}</span>
-      </div>`;
+      </div>${pronunciationAnalysis}`;
     }).join("");
 
     const resultSection=resultError
@@ -897,10 +1142,6 @@ async function render(docs){
           </div>
           ${rows||'<div class="small" style="padding:10px">尚無學生紀錄</div>'}
         </div>`;
-
-    const audioItems=Array.isArray(t.audioRequiredClasses)
-      ? t.audioRequiredClasses.filter(name=>(t.targetClasses||[]).includes(name))
-      : [];
     const audioInfo=audioItems.length
       ? `<div class="meta">瀏覽器語音辨識（zh-TW）：${audioItems.map(esc).join("、")}</div>`
       : "";
@@ -1012,7 +1253,7 @@ async function render(docs){
       return `<div class="rr inputResultRow${fiveOrMore.length?" hasFiveWrong":twoOnly.length||threeToFour.length?" hasAnyError":""}"><span>${esc(d.studentName||"未命名")}</span><span>${Number(d.progress||0)}%</span><span>${resultStatusText(d.status)}</span><span>${errors||"—"}</span><span class="studentInputRecords">${studentInputs}</span></div>${pronunciationAnalysis}`;
     }).join("");
     const resultSection=resultError?`<div class="status err">${esc(resultError)}</div>`:`<div style="margin-top:12px"><b>學生完成度（${resultDocs.length} 人）</b><div class="rr inputResultRow"><b>學生</b><b>進度</b><b>狀態</b><b>辨識錯誤</b><b>學生輸入文字</b></div>${rows||'<div class="small" style="padding:10px">尚無學生紀錄</div>'}</div>`;
-    const settings=isSpeaking?`逐項完整文字語音辨識｜每題 ${Math.min(5,Math.max(1,Number(t.hanziRepeatCount||1)))} 次`:isPractice?"中英文書寫練習連結":"學生編號｜設備手寫輸入辨識｜結果回傳";
+    const settings=isSpeaking?`逐項完整文字語音辨識｜每題 ${Math.min(5,Math.max(1,Number(t.hanziRepeatCount||1)))} 次`:isPractice?"中英文書寫練習連結":"學生編號｜逐筆筆順書寫評量｜結果回傳";
     const speechStandardInfo=isSpeaking?speechRecognitionStandardInfo(t):"";
     const autoSpeechInfo=isSpeaking?taskToggleInfo("自動唸出題目",!t.disableAutoPromptSpeech):"";
     const slowSpeechInfo=isSpeaking?taskToggleInfo("放慢語音速度",!!t.slowSpeechPlayback):"";
@@ -1390,7 +1631,7 @@ function csvDefinitionForMode(mode){
   const base=["任務名稱","學生編號","學生名稱","完成進度","狀態","錯誤次數"];
   if(mode==="click")return [...base,"點選答對次數","點選答錯次數","點選逾時次數","平均點選時間(秒)"];
   const errors=["錯誤 1～2 次","錯誤 3～4 次","錯誤 5 次以上","辨識錯誤項目"];
-  if(mode==="speaking")return [...base,...errors,"可能的發音困難分析"];
+  if(mode==="speaking"||mode==="reading")return [...base,...errors,"可能的發音困難分析"];
   if(mode==="game")return [...base,...errors,"遊戲名次"];
   return [...base,...errors];
 }
@@ -1405,7 +1646,7 @@ function csvRowForMode(title,data,mode){
     return [...base,Number(data.clickCorrectCount||0),Number(data.clickWrongCount||0),Number(data.clickMissCount||0),averageSeconds?averageSeconds.toFixed(2):""];
   }
   const errors=[csvErrorRange(data,1,2),csvErrorRange(data,3,4),csvErrorRange(data,5,Infinity),csvIncorrectItems(data,mode)];
-  if(mode==="speaking")return [...base,...errors,csvPronunciationAnalysis(data)];
+  if(mode==="speaking"||mode==="reading")return [...base,...errors,csvPronunciationAnalysis(data)];
   if(mode==="game")return [...base,...errors,data.gameRank?`第 ${data.gameRank} 名`:""];
   return [...base,...errors];
 }
@@ -1531,13 +1772,24 @@ function assessmentPronunciationRows(data){
   if(!html)return [];
   const container=document.createElement("div");
   container.innerHTML=html;
-  return [...container.querySelectorAll(".pronunciationAnalysisRow:not(.header)")].map(row=>{
+  const rows=[...container.querySelectorAll(".pronunciationAnalysisRow:not(.header)")].map(row=>{
     const cells=[...row.children].map(cell=>String(cell.textContent||"").trim());
-    const detail=row.nextElementSibling&&row.nextElementSibling.classList.contains("pronunciationAnalysisDetail")
-      ? String(row.nextElementSibling.textContent||"").replace(/\s+/g," ").trim()
-      : "";
-    return [cells[0]||"",cells[1]||"",cells[2]||"",[cells[3]||"",detail].filter(Boolean).join("｜")];
+    const detailEl=row.nextElementSibling&&row.nextElementSibling.classList.contains("pronunciationAnalysisDetail")
+      ? row.nextElementSibling
+      : null;
+    const detailLines=detailEl
+      ? [...detailEl.querySelectorAll(".pronunciationAnalysisDetailLine")].map(line=>String(line.textContent||"").replace(/\s+/g," ").trim()).filter(Boolean)
+      : [];
+    const exampleLine=cells[3]?`代表例子：${cells[3]}`:"";
+    const paragraphs=[exampleLine,...detailLines].filter(Boolean);
+    return [cells[0]||"",cells[1]||"",cells[2]||"",{paragraphs:paragraphs.length?paragraphs:["—"]}];
   });
+  if(rows.length)return rows;
+  const msg=container.querySelector(".pronunciationAnalysisMessage");
+  if(msg){
+    return [["—","分散型語音錯誤","—",{paragraphs:[String(msg.textContent||"").replace(/\s+/g," ").trim()]}]];
+  }
+  return [];
 }
 
 function assessmentStudentSection(data,mode,index){
@@ -1572,7 +1824,7 @@ function assessmentStudentSection(data,mode,index){
     assessmentWordParagraph("學生輸入文字",{bold:true,color:"1E3A5F",size:25,spaceBefore:140,spaceAfter:70}),
     assessmentWordTable([[{text:assessmentStudentInputs(data,mode),fill:"F8FBFF",paragraphs:assessmentStudentInputs(data,mode).split(/\s*｜\s*/)}]],[15300],{fontSize:18})
   ];
-  const pronunciation=mode==="speaking"?assessmentPronunciationRows(data):[];
+  const pronunciation=(mode==="speaking"||mode==="reading"||mode==="game")?assessmentPronunciationRows(data):[];
   if(pronunciation.length){
     parts.push(
       assessmentWordParagraph("可能的發音困難分析",{bold:true,color:"1E3A8A",size:25,spaceBefore:140,spaceAfter:70}),

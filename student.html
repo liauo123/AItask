@@ -325,7 +325,7 @@ body[data-mode-theme] .target-thumbnail{box-shadow:0 5px 14px var(--mode-shadow)
 body[data-mode-theme] .progress>div{background:var(--primary)}
 .hanzi-card{background:#fff1f2;border:2px solid #fb7185}.hanzi-card h2{color:#991b1b;text-align:center}.hanzi-picker{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:12px;margin-top:14px}.hanzi-picker.single{grid-template-columns:minmax(96px,180px);justify-content:center}.hanzi-char{min-height:76px;background:#fff;border:2px solid #fb7185;color:#991b1b;font-size:34px;border-radius:16px}.hanzi-question-row{display:flex;align-items:center;justify-content:center;gap:12px;margin:10px}.hanzi-question{text-align:center;font-size:clamp(32px,10vw,64px);font-weight:900;color:#991b1b;line-height:1.35;word-break:break-all}.hanzi-prompt-icon{flex:0 0 46px}.hanzi-note{text-align:center;color:#7f1d1d;line-height:1.6}.hanzi-copyright{margin-top:14px;padding:12px;border:1px solid #fb7185;border-radius:12px;background:#fff;color:#7f1d1d;font-size:.88rem;line-height:1.7}.hanzi-copyright a{color:#991b1b;font-weight:800}.hanzi-stage-title{text-align:center;font-weight:900;color:#991b1b}.hanzi-speech{padding:18px;text-align:center;background:#ffe4e6;border-radius:16px;margin-top:12px}
 .hanzi-writing{padding:18px;background:#ffe4e6;border:1px solid #fb7185;border-radius:16px;margin-top:12px;text-align:center}.hanzi-writing label{display:block;color:#7f1d1d;font-weight:900;margin-bottom:10px}.hanzi-writing-row{display:flex;gap:10px;align-items:stretch}.hanzi-writing input{min-width:0;flex:1;font-size:clamp(24px,6vw,36px);font-weight:900;text-align:center;border:2px solid #fb7185;background:#fff;color:#991b1b}.hanzi-writing button{flex:0 0 auto;background:#dc2626;color:#fff;border-color:#dc2626}
-.hanzi-stroke-assessment{padding:12px;background:#ffe4e6;border:1px solid #fb7185;border-radius:16px;margin-top:12px;text-align:center}.hanzi-stroke-instruction{color:#7f1d1d;font-weight:900;line-height:1.5}.hanzi-stroke-grid{position:relative;width:min(100%,390px);aspect-ratio:1;margin:10px auto;border:3px solid #fb7185;border-radius:16px;overflow:hidden;background-color:#fff;background-image:linear-gradient(to right,transparent calc(50% - 1px),#fecdd3 calc(50% - 1px),#fecdd3 calc(50% + 1px),transparent calc(50% + 1px)),linear-gradient(to bottom,transparent calc(50% - 1px),#fecdd3 calc(50% - 1px),#fecdd3 calc(50% + 1px),transparent calc(50% + 1px)),linear-gradient(45deg,transparent calc(50% - .5px),#ffe4e6 calc(50% - .5px),#ffe4e6 calc(50% + .5px),transparent calc(50% + .5px)),linear-gradient(-45deg,transparent calc(50% - .5px),#ffe4e6 calc(50% - .5px),#ffe4e6 calc(50% + .5px),transparent calc(50% + .5px))}.hanzi-stroke-target{position:absolute;inset:0;touch-action:none}.hanzi-stroke-target svg{display:block;width:100%!important;height:100%!important}.hanzi-stroke-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hanzi-stroke-actions button{min-height:44px;background:#fff;color:#991b1b;border:2px solid #fb7185}.hanzi-stroke-note{margin-top:8px;color:#7f1d1d;font-size:.86rem;font-weight:800;line-height:1.5}
+.hanzi-stroke-assessment{padding:12px;background:#ffe4e6;border:1px solid #fb7185;border-radius:16px;margin-top:12px;text-align:center}.hanzi-stroke-instruction{color:#7f1d1d;font-weight:900;line-height:1.5}.hanzi-stroke-grid{position:relative;width:min(100%,390px);aspect-ratio:1;margin:10px auto;border:3px solid #fb7185;border-radius:16px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background-color:#fff;background-image:linear-gradient(to right,transparent calc(50% - 1px),#fecdd3 calc(50% - 1px),#fecdd3 calc(50% + 1px),transparent calc(50% + 1px)),linear-gradient(to bottom,transparent calc(50% - 1px),#fecdd3 calc(50% - 1px),#fecdd3 calc(50% + 1px),transparent calc(50% + 1px)),linear-gradient(45deg,transparent calc(50% - .5px),#ffe4e6 calc(50% - .5px),#ffe4e6 calc(50% + .5px),transparent calc(50% + .5px)),linear-gradient(-45deg,transparent calc(50% - .5px),#ffe4e6 calc(50% - .5px),#ffe4e6 calc(50% + .5px),transparent calc(50% + .5px))}.hanzi-stroke-target{position:absolute;inset:0;touch-action:none}.hanzi-stroke-target svg{display:block;width:100%!important;height:100%!important}.hanzi-stroke-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hanzi-stroke-actions button{min-height:44px;background:#fff;color:#991b1b;border:2px solid #fb7185}.hanzi-stroke-note{margin-top:8px;color:#7f1d1d;font-size:.86rem;font-weight:800;line-height:1.5}
 #hanziTaskCard.hanzi-assessment-active{padding:12px}
 #hanziTaskCard.hanzi-assessment-active h2{margin:0 0 3px;font-size:clamp(1.12rem,4vw,1.4rem);line-height:1.25}
 #hanziTaskCard.hanzi-assessment-active .hanzi-note{margin:0 0 3px;font-size:.84rem;line-height:1.3}
@@ -958,7 +958,7 @@ document.addEventListener("keydown",event=>{
 },{capture:true});
 
 let taskId="",task=null,projectType="",metadata=null,model=null;
-let browserSpeechRecognition=null,optionalAudioListening=false,optionalAudioStarting=false,optionalAudioTimer=null,optionalAudioStartWatchdog=null,optionalAudioSessionDeadline=0,optionalAudioResumeTimer=null;
+let browserSpeechRecognition=null,optionalAudioListening=false,optionalAudioStarting=false,optionalAudioTimer=null,optionalAudioStartWatchdog=null,optionalAudioSessionDeadline=0,optionalAudioResumeTimer=null,optionalAudioFinalSettleTimer=null;
 let resultRef=null,currentIndex=0,completed=[],attempts=0,holdCount=0,finished=false,paused=false;
 let imageStream=null;
 let audioListening=false,audioStarting=false,audioStopPromise=null,activeAudioRecognizer=null;
@@ -1119,7 +1119,7 @@ async function createStudentResultRecord(data){
 }
 
 let clickSequence=[],clickTrialIndex=0,clickRecords=[],clickWrongCount=0,clickItemErrorCounts={},clickTrialTimer=null,clickNextTimer=null,clickShownAt=0,clickTrialActive=false,clickCurrentTarget="",clickCurrentChoices=[];
-let hanziSpeechRecognition=null,hanziSpeechStarting=false,hanziSpeechStartWatchdog=null,hanziSpeechInputTimer=null,hanziSpeechSessionDeadline=0,hanziSpeechResumeTimer=null;
+let hanziSpeechRecognition=null,hanziSpeechStarting=false,hanziSpeechStartWatchdog=null,hanziSpeechInputTimer=null,hanziSpeechSessionDeadline=0,hanziSpeechResumeTimer=null,hanziSpeechFinalSettleTimer=null;
 let hanziPracticeItems=[],hanziPracticeTrigger=null;
 let hanziKeyboardRecords=[],hanziSkippedClasses=[];
 let hanziWriterInstance=null,hanziWriterSession=0,hanziStrokeTarget="",hanziStrokeStartedAt=0,hanziStrokeMistakeCount=0,hanziStrokeHintUsed=false,hanziStrokeRecords=[];
@@ -1143,7 +1143,7 @@ let mediaRequestsBlocked=false;
 let platformSpeechUnlocked=false;
 let platformSpeechRequestId=0;
 let preferredPlatformVoice=null;
-let platformSpeechLastText="",platformSpeechLastAt=0,platformSpeechLastPromise=null;
+let platformSpeechLastText="",platformSpeechLastAt=0,platformSpeechLastPromise=null,activePlatformUtterance=null;
 let safariPrimedSpeechText="",safariPrimedSpeechPromise=null;
 let safariFirstQuestionFullVolumePending=false;
 let studentVoiceControlQuestionNotBefore=0;
@@ -1227,6 +1227,8 @@ function unlockPlatformSpeech(){
     utterance.lang="zh-TW";
     utterance.volume=0;
     utterance.rate=10;
+    activePlatformUtterance=utterance;
+    utterance.onend=utterance.onerror=()=>{if(activePlatformUtterance===utterance)activePlatformUtterance=null};
     window.speechSynthesis.speak(utterance);
   }catch(e){
     platformSpeechUnlocked=false;
@@ -1240,6 +1242,10 @@ function stopPlatformSpeech(){
   platformSpeechLastPromise=null;
   safariPrimedSpeechText="";
   safariPrimedSpeechPromise=null;
+  if(activePlatformUtterance){
+    try{activePlatformUtterance.onend=null;activePlatformUtterance.onerror=null}catch(e){}
+    activePlatformUtterance=null;
+  }
   if(!("speechSynthesis" in window))return;
   try{window.speechSynthesis.cancel()}catch(e){}
 }
@@ -1264,10 +1270,12 @@ function speakPlatformText(text,{lang="zh-TW",rate=.9,pitch=1,volume=1,immediate
   const speechPromise=new Promise(resolve=>{
     let settled=false;
     let fallbackTimer=null;
+    let currentUtterance=null;
     const finish=result=>{
       if(settled)return;
       settled=true;
       if(fallbackTimer)clearTimeout(fallbackTimer);
+      if(currentUtterance&&activePlatformUtterance===currentUtterance)activePlatformUtterance=null;
       resolve(result);
     };
     const speakNow=()=>{
@@ -1277,6 +1285,8 @@ function speakPlatformText(text,{lang="zh-TW",rate=.9,pitch=1,volume=1,immediate
       }
       try{
         const utterance=new SpeechSynthesisUtterance(value);
+        currentUtterance=utterance;
+        activePlatformUtterance=utterance;
         utterance.lang=lang;
         utterance.rate=playbackRate;
         utterance.pitch=pitch;
@@ -1853,6 +1863,8 @@ function primeSafariFirstQuestionSpeech(){
     utterance.volume=0;
     const voice=preferredPlatformVoice||refreshPlatformSpeechVoice();
     if(voice)utterance.voice=voice;
+    activePlatformUtterance=utterance;
+    utterance.onend=utterance.onerror=()=>{if(activePlatformUtterance===utterance)activePlatformUtterance=null};
     synthesis.speak(utterance);
     platformSpeechUnlocked=true;
     safariFirstQuestionFullVolumePending=true;
@@ -2875,10 +2887,15 @@ function getHanziSourceTexts(){
 }
 
 function splitHanziWritingItems(source){
+  const seen=new Set();
   const items=[];
   source.forEach(value=>{
-    const tokens=String(value||"").match(/[A-Za-z]+|\p{Script=Han}/gu)||[];
-    tokens.forEach(token=>items.push(token));
+    Array.from(String(value||"")).forEach(char=>{
+      if(!(/[A-Za-z]/.test(char)||/\p{Script=Han}/u.test(char)))return;
+      if(seen.has(char))return;
+      seen.add(char);
+      items.push(char);
+    });
   });
   return items;
 }
@@ -2962,8 +2979,67 @@ function isSingleHanziWritingTarget(value){
   return /^\p{Script=Han}$/u.test(String(value||"").trim());
 }
 
+const hanziCharDataCache=new Map();
+const HANZI_VARIANT_FALLBACKS={
+  "裡":"裏","裏":"裡","線":"綫","綫":"線","麵":"麪","麪":"麵",
+  "衛":"衞","衞":"衛","雞":"鷄","鷄":"雞","溫":"温","温":"溫",
+  "黃":"黄","黄":"黃","罵":"駡","駡":"罵","群":"羣","羣":"群",
+  "峰":"峯","峯":"峰","略":"畧","畧":"略","啟":"啓","啓":"啟",
+  "教":"敎","敎":"教","說":"説","説":"說","脫":"脱","脱":"脫",
+  "悅":"悦","悦":"悅","稅":"税","税":"稅","兌":"兑","兑":"兌",
+  "靜":"静","静":"靜","青":"靑","靑":"青","清":"淸","淸":"清",
+  "真":"眞","眞":"真","館":"舘","舘":"館","鋪":"舖","舖":"鋪",
+  "床":"牀","牀":"床","痺":"痹","痹":"痺","祕":"秘","秘":"祕",
+  "污":"汙","汙":"污","唇":"脣","脣":"唇","卻":"却","却":"卻",
+  "腳":"脚","脚":"腳"
+};
+
+function fetchHanziCharacterJson(char){
+  const controller=typeof AbortController!=="undefined"?new AbortController():null;
+  const timer=setTimeout(()=>{if(controller)controller.abort()},12000);
+  const url="https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0/"+encodeURIComponent(char)+".json";
+  const request=fetch(url,controller?{signal:controller.signal}:{}).then(response=>{
+    if(!response.ok){
+      const err=new Error("筆畫資料讀取失敗");
+      err.status=response.status;
+      throw err;
+    }
+    return response.json();
+  });
+  return waitWithTimeout(request,12000,"筆畫資料讀取逾時").finally(()=>clearTimeout(timer));
+}
+
+function loadHanziCharacterStrokeData(char){
+  const key=String(char||"").trim();
+  if(!key)return Promise.reject(new Error("無效的國字"));
+  if(hanziCharDataCache.has(key))return hanziCharDataCache.get(key);
+  const promise=fetchHanziCharacterJson(key).catch(error=>{
+    const variant=HANZI_VARIANT_FALLBACKS[key];
+    if(error&&error.status===404&&variant){
+      return fetchHanziCharacterJson(variant);
+    }
+    throw error;
+  }).catch(error=>{
+    hanziCharDataCache.delete(key);
+    throw error;
+  });
+  hanziCharDataCache.set(key,promise);
+  return promise;
+}
+
 function loadHanziWriterForAssessment(){
   return loadRuntimeScript("https://cdn.jsdelivr.net/npm/hanzi-writer@3.5/dist/hanzi-writer.min.js","HanziWriter","逐筆書寫元件").then(()=>window.HanziWriter);
+}
+
+function preloadUpcomingHanziStrokeData(fromIndex=0,count=3){
+  if(!task||isSpeakingMode()||!Array.isArray(task.targetClasses))return;
+  loadHanziWriterForAssessment().catch(()=>{});
+  const start=Math.max(0,Number(fromIndex)||0);
+  const end=Math.min(task.targetClasses.length,start+count);
+  for(let i=start;i<end;i++){
+    const ch=String(task.targetClasses[i]||"").trim();
+    if(isSingleHanziWritingTarget(ch))loadHanziCharacterStrokeData(ch).catch(()=>{});
+  }
 }
 
 function disposeHanziStrokeAssessment(){
@@ -3116,15 +3192,11 @@ async function initHanziStrokeAssessment(target,preserveCurrent=false){
       strokeAnimationSpeed:1,
       delayBetweenStrokes:180,
       charDataLoader:(char,onComplete,onError)=>{
-        const controller=typeof AbortController!=="undefined"?new AbortController():null;
-        const timer=setTimeout(()=>{if(controller)controller.abort()},12000);
-        const request=fetch("https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0/"+encodeURIComponent(char)+".json",controller?{signal:controller.signal}:{}).then(response=>{
-          if(!response.ok)throw new Error("筆畫資料讀取失敗");
-          return response.json();
-        });
-        waitWithTimeout(request,12000,"筆畫資料讀取逾時").then(data=>{
+        loadHanziCharacterStrokeData(char).then(data=>{
           if(session===hanziWriterSession)onComplete(data);
-        }).catch(error=>{if(session===hanziWriterSession)onError(error)}).finally(()=>clearTimeout(timer));
+        }).catch(error=>{
+          if(session===hanziWriterSession)onError(error);
+        });
       },
       onLoadCharDataSuccess:()=>{
         if(session!==hanziWriterSession)return;
@@ -3193,6 +3265,7 @@ function renderHanziQuestion(){
         : "題目唸完後會自動開始語音辨識。"
     );
   }else if(useStrokeAssessment){
+    preloadUpcomingHanziStrokeData(currentIndex,3);
     setStatus("hanziStatus","正在準備逐筆書寫評量…");
     requestAnimationFrame(()=>initHanziStrokeAssessment(target));
   }else{
@@ -3233,8 +3306,12 @@ function speakHanziPrompt(showError=true,autoPlayback=false){
   return speakPlatformText(target,{rate:.82});
 }
 
+let hanziWritingInputComposing=false;
 async function submitHanziWritingAnswer(){
   if(!task||finished||isSpeakingMode()||currentIndex>=task.targetClasses.length)return;
+  if(hanziWritingInputComposing){
+    await new Promise(resolve=>setTimeout(resolve,90));
+  }
   const input=$("hanziWritingInput");
   const button=$("submitHanziWritingBtn");
   const entered=String(input.value||"").trim();
@@ -3322,6 +3399,10 @@ function clearHanziSpeechResumeTimer(){
 function stopHanziSpeechRecognition(recognitionOverride=null,enableButton=true,preserveSession=false){
   const recognition=recognitionOverride||hanziSpeechRecognition;
   clearHanziSpeechResumeTimer();
+  if(hanziSpeechFinalSettleTimer){
+    clearTimeout(hanziSpeechFinalSettleTimer);
+    hanziSpeechFinalSettleTimer=null;
+  }
   if(!preserveSession)hanziSpeechSessionDeadline=0;
   if(hanziSpeechStartWatchdog){
     clearTimeout(hanziSpeechStartWatchdog);
@@ -3371,6 +3452,7 @@ function recognizeHanziSpeech({automatic=false,resumeSession=false,continuedSpee
     :[];
   let lastHanziHeard=speechContinuationPrefix;
   let resultProcessing=false;
+  let minResultIndex=0;
   let speechInputDetected=Boolean(speechContinuationPrefix);
   const handleNoSpeechTimeout=()=>{
     if(hanziSpeechRecognition!==recognition)return;
@@ -3432,56 +3514,21 @@ function recognizeHanziSpeech({automatic=false,resumeSession=false,continuedSpee
   };
   recognition.onspeechstart=()=>{
     if(hanziSpeechRecognition!==recognition||finished||paused)return;
+    if(hanziSpeechFinalSettleTimer){clearTimeout(hanziSpeechFinalSettleTimer);hanziSpeechFinalSettleTimer=null}
     noteHanziSpeechActivity();
     setStatus("hanziStatus","已偵測到語音，請繼續說完…");
   };
-  recognition.onresult=async event=>{
-    if(hanziSpeechRecognition!==recognition||finished||paused||currentIndex>=task.targetClasses.length)return;
-    let eventContainsSpeech=false;
-    for(let resultIndex=event.resultIndex;resultIndex<event.results.length&&!eventContainsSpeech;resultIndex++){
-      const result=event.results[resultIndex];
-      for(let alternativeIndex=0;alternativeIndex<result.length;alternativeIndex++){
-        if(String(result[alternativeIndex]?.transcript||"").trim()){
-          eventContainsSpeech=true;
-          break;
-        }
-      }
-    }
-    if(eventContainsSpeech)noteHanziSpeechActivity();
-    if(resultProcessing)return;
-    const currentCandidates=[];
-    let hasFinalResult=false;
-    for(let resultIndex=event.resultIndex;resultIndex<event.results.length;resultIndex++){
-      const result=event.results[resultIndex];
-      if(result?.isFinal!==false)hasFinalResult=true;
-      for(const item of result){
-        const transcript=String(item.transcript||"").trim();
-        if(transcript)currentCandidates.push({transcript,confidence:Number(item.confidence||0)});
-      }
-    }
-    if(currentCandidates.some(item=>item.transcript))noteHanziSpeechActivity();
-    const continuedCandidates=speechContinuationPrefix
-      ?currentCandidates.flatMap(item=>[
-          {transcript:`${speechContinuationPrefix} ${item.transcript}`.trim(),confidence:item.confidence},
-          item
-        ])
-      :currentCandidates;
-    lastHanziHeard=continuedCandidates[0]?.transcript||lastHanziHeard;
-    if(chromiumContinuous)chromiumCandidates=mergeChromiumSpeechCandidates(chromiumCandidates,continuedCandidates);
-    const alternatives=(chromiumContinuous?chromiumCandidates:continuedCandidates).map(item=>item.transcript);
-    if(!alternatives.length)return;
-    if(automatic&&alternatives.some(text=>String(text||"").trim()))noteAutomaticSpeechInput();
-    const matched=alternatives.some(text=>speechMatchesTarget(text,target));
-    if(!matched&&!hasFinalResult){
-      setStatus("hanziStatus",`辨識到「${alternatives[0]}」，正在確認…`);
-      return;
-    }
+  const finalizeHanziEvaluation=async(alternatives,matched,resultEndIndex)=>{
+    if(hanziSpeechRecognition!==recognition||resultProcessing||finished||paused||currentIndex>=task.targetClasses.length)return;
     resultProcessing=true;
     const repeatPromptAfterError=!matched&&shouldRepeatPromptAfterSpeechError();
     if(!chromiumContinuous||matched||repeatPromptAfterError)stopHanziSpeechRecognition(recognition,false);
     try{
       attempts++;
       if(!matched){
+        minResultIndex=resultEndIndex;
+        chromiumCandidates=[];
+        lastHanziHeard="";
         const heardText=String(alternatives[0]||"").trim();
         localIncorrectAudioClasses.push(target);consecutiveWrongAttempts++;totalErrorCount++;addItemError(target,"audio");playTaskErrorSound();showCaptureFeedback("failure","再說一次",SPEECH_ERROR_FEEDBACK_DURATION);
         const repeatedPrompt=repeatPromptAfterError?repeatQuestionPromptAfterSpeechError():null;
@@ -3503,7 +3550,6 @@ function recognizeHanziSpeech({automatic=false,resumeSession=false,continuedSpee
           await repeatedPrompt;
           if(automatic)scheduleAutomaticSpeechRecognition(speechRecognitionAfterPromptDelay());
         }else if(chromiumContinuous&&hanziSpeechRecognition===recognition){
-          chromiumCandidates=[];
           armHanziSpeechInputTimer();
           setTimeout(()=>{
             if(hanziSpeechRecognition===recognition&&!finished&&!paused)setStatus("hanziStatus","正在持續聆聽，請再說一次…");
@@ -3521,6 +3567,79 @@ function recognizeHanziSpeech({automatic=false,resumeSession=false,continuedSpee
         if(button)button.disabled=false;
       }
     }
+  };
+  recognition.onresult=async event=>{
+    if(hanziSpeechRecognition!==recognition||finished||paused||currentIndex>=task.targetClasses.length)return;
+    if(hanziSpeechFinalSettleTimer){clearTimeout(hanziSpeechFinalSettleTimer);hanziSpeechFinalSettleTimer=null}
+    const startIdx=Math.max(event.resultIndex,minResultIndex);
+    if(startIdx>=event.results.length)return;
+    let eventContainsSpeech=false;
+    for(let resultIndex=startIdx;resultIndex<event.results.length&&!eventContainsSpeech;resultIndex++){
+      const result=event.results[resultIndex];
+      for(let alternativeIndex=0;alternativeIndex<result.length;alternativeIndex++){
+        if(String(result[alternativeIndex]?.transcript||"").trim()){
+          eventContainsSpeech=true;
+          break;
+        }
+      }
+    }
+    if(eventContainsSpeech)noteHanziSpeechActivity();
+    if(resultProcessing)return;
+    const currentCandidates=[];
+    let hasFinalResult=false;
+    let hasPendingInterim=false;
+    for(let idx=minResultIndex;idx<event.results.length;idx++){
+      if(event.results[idx]?.isFinal===false){hasPendingInterim=true;break}
+    }
+    for(let resultIndex=startIdx;resultIndex<event.results.length;resultIndex++){
+      const result=event.results[resultIndex];
+      if(result?.isFinal!==false)hasFinalResult=true;
+      for(const item of result){
+        const transcript=String(item.transcript||"").trim();
+        if(transcript)currentCandidates.push({transcript,confidence:Number(item.confidence||0)});
+      }
+    }
+    if(chromiumContinuous&&event.results.length-minResultIndex>1){
+      const joinedParts=[];
+      for(let idx=minResultIndex;idx<event.results.length;idx++){
+        const part=String(event.results[idx]?.[0]?.transcript||"").trim();
+        if(part)joinedParts.push(part);
+      }
+      if(joinedParts.length>1){
+        currentCandidates.unshift({transcript:joinedParts.join(" "),confidence:0.9});
+      }
+    }
+    if(currentCandidates.some(item=>item.transcript))noteHanziSpeechActivity();
+    const continuedCandidates=speechContinuationPrefix
+      ?currentCandidates.flatMap(item=>[
+          {transcript:`${speechContinuationPrefix} ${item.transcript}`.trim(),confidence:item.confidence},
+          item
+        ])
+      :currentCandidates;
+    lastHanziHeard=continuedCandidates[0]?.transcript||lastHanziHeard;
+    if(chromiumContinuous)chromiumCandidates=mergeChromiumSpeechCandidates(chromiumCandidates,continuedCandidates);
+    const alternatives=(chromiumContinuous?chromiumCandidates:continuedCandidates).map(item=>item.transcript);
+    if(!alternatives.length)return;
+    if(automatic&&alternatives.some(text=>String(text||"").trim()))noteAutomaticSpeechInput();
+    const matched=alternatives.some(text=>speechMatchesTarget(text,target));
+    if(matched){
+      await finalizeHanziEvaluation(alternatives,true,event.results.length);
+      return;
+    }
+    if(!hasFinalResult||hasPendingInterim){
+      setStatus("hanziStatus",`辨識到「${alternatives[0]}」，正在確認…`);
+      return;
+    }
+    const resultEndIndex=event.results.length;
+    if(chromiumContinuous&&normalizeSpeechText(target).length>=2){
+      setStatus("hanziStatus",`辨識到「${alternatives[0]}」，正在確認…`);
+      hanziSpeechFinalSettleTimer=setTimeout(()=>{
+        hanziSpeechFinalSettleTimer=null;
+        finalizeHanziEvaluation(alternatives,false,resultEndIndex);
+      },260);
+      return;
+    }
+    await finalizeHanziEvaluation(alternatives,false,resultEndIndex);
   };
   const resumeRecognition=message=>{
     if(hanziSpeechRecognition!==recognition)return;
@@ -3604,6 +3723,7 @@ async function startHanziTest(){
   try{
     disableHanziCamera();
     if(isSpeakingMode())await primeChromiumSpeechMicrophone();
+    else preloadUpcomingHanziStrokeData(0,3);
     const currentUser=await ensureAuth();
     resultRef=await createStudentResultRecord({taskId,teacherId:task.teacherId||"",studentUid:currentUser.uid,studentName:"學生 "+selectedStudentNumber,studentCode:selectedStudentNumber,projectType:"hanzi",targetClasses:[...task.targetClasses],hanziRepeatCount:task.hanziRepeatCount,completedClasses:[],incorrectClasses:[],incorrectAudioClasses:[],writingInputRecords:[],strokeWritingRecords:[],writingAssessmentType:isSpeakingMode()?"speech":"strokeOrder",speechInputRecords:[],progress:0,attempts:0,errorCount:0,itemErrorCounts:{},imageItemErrorCounts:{},audioItemErrorCounts:{},status:"inProgress",taskMode:task.taskMode||"hanzi",startedAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
     stopHanziSpeechRecognition(hanziSpeechRecognition,true);
@@ -4385,8 +4505,38 @@ function startStudentVoiceControlStage(stage){
   launch();
 }
 
+const STUDENT_TAIWAN_CUSTOM_PINYIN={
+  "垃圾":"lè sè","星期":"xīng qí","日期":"rì qí","期待":"qí dài","期盼":"qí pàn","學期":"xué qí","假期":"jià qí","時期":"shí qí","期間":"qí jiān","長期":"cháng qí","短期":"duǎn qí","定期":"dìng qí","到期":"dào qí","過期":"guò qí",
+  "法國":"fà guó","企鵝":"qì é","企業":"qì yè","企圖":"qì tú","蝸牛":"guā niú","液體":"yì tǐ","血液":"xiě yì","汁液":"zhī yì","午餐":"wǔ cān","晚餐":"wǎn cān",
+  "教室":"jiào shì","辦公室":"bàn gōng shì","地下室":"dì xià shì","浴室":"yù shì","臥室":"wò shì","客廳":"kè tīng","餐廳":"cān tīng",
+  "危險":"wéi xiǎn","危機":"wéi jī","微笑":"wéi xiào","微小":"wéi xiǎo","微妙":"wéi miào","稍微":"shāo wéi",
+  "研究":"yán jiù","究竟":"jiù jìng","考究":"kǎo jiù","講究":"jiǎng jiù",
+  "和好":"hé hǎo","暖和":"nuǎn huo","摻和":"chān huo",
+  "角色":"jiǎo sè","主角":"zhǔ jiǎo","配角":"pèi jiǎo",
+  "音樂":"yīn yuè","快樂":"kuài lè","高興":"gāo xìng",
+  "便宜":"pián yí","方便":"fāng biàn","隨便":"suí biàn",
+  "頭髮":"tóu fǎ","理髮":"lǐ fǎ","美髮":"měi fǎ","白髮":"bái fǎ",
+  "指甲":"zhǐ jia","灰指甲":"huī zhǐ jia",
+  "暫時":"zhàn shí","暫停":"zhàn tíng","短暫":"duǎn zhàn",
+  "跌倒":"dié dǎo","跌落":"dié luò",
+  "亞洲":"yǎ zhōu","亞軍":"yǎ jūn",
+  "攜帶":"xī dài","攜手":"xī shǒu",
+  "攻擊":"gōng jí","打擊":"dǎ jí","目擊":"mù jí","射擊":"shè jí",
+  "熟悉":"shóu xī","成熟":"chéng shóu",
+  "識別":"shì bié","知識":"zhī shì","常識":"cháng shì","認識":"rèn shì"
+};
+let studentTaiwanPinyinApplied=false;
+function applyStudentTaiwanCustomPinyin(){
+  if(studentTaiwanPinyinApplied||!window.pinyinPro||typeof window.pinyinPro.customPinyin!=="function")return;
+  try{
+    window.pinyinPro.customPinyin(STUDENT_TAIWAN_CUSTOM_PINYIN);
+    studentTaiwanPinyinApplied=true;
+  }catch(e){console.warn("學生端台灣字音表載入失敗",e)}
+}
 function isPinyinLibraryReady(){
-  return !!(window.pinyinPro&&typeof window.pinyinPro.pinyin==="function");
+  const ready=!!(window.pinyinPro&&typeof window.pinyinPro.pinyin==="function");
+  if(ready)applyStudentTaiwanCustomPinyin();
+  return ready;
 }
 
 function requiresMandarinPinyin(target){
@@ -5177,7 +5327,7 @@ function approximateMandarinVowelKey(token){
 }
 
 function getPhoneticTokens(text){
-  if(!window.pinyinPro||typeof window.pinyinPro.pinyin!=="function")return [];
+  if(!isPinyinLibraryReady())return [];
   try{
     return window.pinyinPro.pinyin(String(text||""),{
       toneType:"num",
@@ -5185,6 +5335,20 @@ function getPhoneticTokens(text){
     }).map(normalizeMandarinSpeechToken).filter(Boolean);
   }catch(e){
     console.warn("拼音轉換失敗",e);
+    return [];
+  }
+}
+
+function getSingleHanPolyphonicTokens(text){
+  const value=String(text||"").trim();
+  if(!/^\p{Script=Han}$/u.test(value)||!isPinyinLibraryReady())return [];
+  try{
+    return window.pinyinPro.pinyin(value,{
+      toneType:"num",
+      type:"array",
+      multiple:true
+    }).map(normalizeMandarinSpeechToken).filter(Boolean);
+  }catch(e){
     return [];
   }
 }
@@ -5619,6 +5783,18 @@ function speechMatchesTarget(spoken,target){
     getStandardMandarinNearSoundTokens(spokenText),
     getStandardMandarinNearSoundTokens(targetText)
   ))return true;
+  const polyphonicTargets=getSingleHanPolyphonicTokens(targetText);
+  const polyphonicSpoken=/^\p{Script=Han}$/u.test(spokenText)?getSingleHanPolyphonicTokens(spokenText):[];
+  if(polyphonicTargets.length>1||polyphonicSpoken.length>1){
+    const allTargets=polyphonicTargets.length?polyphonicTargets:targetPhonetics;
+    const allSpoken=polyphonicSpoken.length?[...new Set([...spokenPhonetics,...polyphonicSpoken])]:spokenPhonetics;
+    if(allTargets.length&&allTargets.some(t=>allSpoken.includes(t)))return true;
+    const spokenNearSet=new Set([
+      ...getStandardMandarinNearSoundTokens(spokenText),
+      ...polyphonicSpoken.map(normalizeStandardMandarinNearSoundToken)
+    ]);
+    if(allTargets.length&&allTargets.some(t=>spokenNearSet.has(normalizeStandardMandarinNearSoundToken(t))))return true;
+  }
   if(!task?.relaxedSpeechRecognition)return false;
   const spokenMediumSyllables=getMediumMandarinSyllables(spokenText);
   const targetMediumSyllables=getMediumMandarinSyllables(targetText);
@@ -5627,6 +5803,21 @@ function speechMatchesTarget(spoken,target){
   if(containsMediumMandarinSequence(spokenMediumSyllables,targetMediumSyllables,"vowel"))return true;
   if(containsTokenSequence(getMandarinConsonantTokens(spokenText),getMandarinConsonantTokens(targetText)))return true;
   if(containsTokenSequence(getMandarinVowelTokens(spokenText),getMandarinVowelTokens(targetText)))return true;
+  if(polyphonicTargets.length>1){
+    const spokenConsonants=getMandarinConsonantTokens(spokenText);
+    const spokenVowels=getMandarinVowelTokens(spokenText);
+    const spokenApprox=getApproximateMandarinSoundTokens(spokenText);
+    const polyRelaxedMatched=polyphonicTargets.some(t=>{
+      const tMed=[{consonant:mandarinConsonantKey(t),vowel:mediumMandarinVowelKey(t)}];
+      if(containsMediumMandarinSequence(spokenMediumSyllables,tMed)||
+         containsMediumMandarinSequence(spokenMediumSyllables,tMed,"consonant")||
+         containsMediumMandarinSequence(spokenMediumSyllables,tMed,"vowel"))return true;
+      if(spokenConsonants.includes(mandarinConsonantKey(t)))return true;
+      if(spokenVowels.includes(mandarinVowelKey(t)))return true;
+      return spokenApprox.includes(`${approximateMandarinConsonantKey(t)}:${approximateMandarinVowelKey(t)}`);
+    });
+    if(polyRelaxedMatched)return true;
+  }
   return containsTokenSequence(
     getApproximateMandarinSoundTokens(spokenText),
     getApproximateMandarinSoundTokens(targetText)
@@ -5644,6 +5835,10 @@ function stopOptionalAudioRecognition(updateUI=true,preserveSession=false){
   optionalAudioListening=false;
   optionalAudioStarting=false;
   clearOptionalAudioResumeTimer();
+  if(optionalAudioFinalSettleTimer){
+    clearTimeout(optionalAudioFinalSettleTimer);
+    optionalAudioFinalSettleTimer=null;
+  }
   if(!preserveSession)optionalAudioSessionDeadline=0;
   if(optionalAudioStartWatchdog){
     clearTimeout(optionalAudioStartWatchdog);
@@ -5732,6 +5927,7 @@ async function startOptionalAudioRecognition({automatic=false,resumeSession=fals
   let lastHeard="";
   let resultProcessing=false;
   let lastResultWasFinal=false;
+  let minResultIndex=0;
   const chromiumContinuous=isDesktopChromiumSpeechBrowser();
   const speechContinuationPrefix=String(continuedSpeechText||"").trim();
   let chromiumCandidates=speechContinuationPrefix
@@ -5774,6 +5970,7 @@ async function startOptionalAudioRecognition({automatic=false,resumeSession=fals
   };
   recognition.onspeechstart=()=>{
     if(settled||browserSpeechRecognition!==recognition||!optionalAudioListening||finished||paused)return;
+    if(optionalAudioFinalSettleTimer){clearTimeout(optionalAudioFinalSettleTimer);optionalAudioFinalSettleTimer=null}
     noteOptionalSpeechActivity();
     setVoiceResult("已偵測到語音，請繼續說完…");
     updateVerificationUI();
@@ -5871,10 +6068,39 @@ async function startOptionalAudioRecognition({automatic=false,resumeSession=fals
     },reconnectDelay);
   };
 
+  const handleChromiumContinuousFailure=async(heardText,resultEndIndex)=>{
+    if(settled||resultProcessing||!optionalAudioListening||finished||paused||currentTarget()!==target)return;
+    resultProcessing=true;
+    minResultIndex=resultEndIndex;
+    lastHeard="";
+    chromiumCandidates=[];
+    const repeatPromptAfterError=shouldRepeatPromptAfterSpeechError();
+    if(repeatPromptAfterError){
+      settled=true;
+      stopOptionalAudioRecognition(false);
+    }
+    setVoiceResult(`辨識到「${heardText}」，請再說一次。`,"error");
+    showCaptureFeedback("failure","再說一次",SPEECH_ERROR_FEEDBACK_DURATION);
+    playTaskErrorSound();
+    const repeatedPrompt=repeatPromptAfterError?repeatQuestionPromptAfterSpeechError():null;
+    await recordOptionalAudioFailure(target,true,heardText);
+    if(repeatedPrompt){
+      await repeatedPrompt;
+      if(automatic)scheduleAutomaticSpeechRecognition(speechRecognitionAfterPromptDelay());
+    }else if(!settled&&optionalAudioListening){
+      armOptionalAudioInputTimer();
+    }
+    resultProcessing=false;
+    if(!settled&&optionalAudioListening)setVoiceResult("正在聆聽");
+  };
+
   recognition.onresult=async event=>{
     if(settled||!optionalAudioListening||finished||paused||currentTarget()!==target)return;
+    if(optionalAudioFinalSettleTimer){clearTimeout(optionalAudioFinalSettleTimer);optionalAudioFinalSettleTimer=null}
+    const startIdx=Math.max(event.resultIndex,minResultIndex);
+    if(startIdx>=event.results.length)return;
     let eventContainsSpeech=false;
-    for(let resultIndex=event.resultIndex;resultIndex<event.results.length&&!eventContainsSpeech;resultIndex++){
+    for(let resultIndex=startIdx;resultIndex<event.results.length&&!eventContainsSpeech;resultIndex++){
       const result=event.results[resultIndex];
       for(let alternativeIndex=0;alternativeIndex<result.length;alternativeIndex++){
         if(String(result[alternativeIndex]?.transcript||"").trim()){
@@ -5887,7 +6113,11 @@ async function startOptionalAudioRecognition({automatic=false,resumeSession=fals
     if(resultProcessing)return;
     const currentCandidates=[];
     let hasFinalResult=false;
-    for(let resultIndex=event.resultIndex;resultIndex<event.results.length;resultIndex++){
+    let hasPendingInterim=false;
+    for(let idx=minResultIndex;idx<event.results.length;idx++){
+      if(event.results[idx]?.isFinal===false){hasPendingInterim=true;break}
+    }
+    for(let resultIndex=startIdx;resultIndex<event.results.length;resultIndex++){
       const result=event.results[resultIndex];
       if(result?.isFinal!==false)hasFinalResult=true;
       for(let alternativeIndex=0;alternativeIndex<result.length;alternativeIndex++){
@@ -5896,6 +6126,16 @@ async function startOptionalAudioRecognition({automatic=false,resumeSession=fals
           transcript:String(alternative.transcript||"").trim(),
           confidence:Number(alternative.confidence||0)
         });
+      }
+    }
+    if(chromiumContinuous&&event.results.length-minResultIndex>1){
+      const joinedParts=[];
+      for(let idx=minResultIndex;idx<event.results.length;idx++){
+        const part=String(event.results[idx]?.[0]?.transcript||"").trim();
+        if(part)joinedParts.push(part);
+      }
+      if(joinedParts.length>1){
+        currentCandidates.unshift({transcript:joinedParts.join(" "),confidence:0.9});
       }
     }
     if(currentCandidates.some(item=>item.transcript))noteOptionalSpeechActivity();
@@ -5908,37 +6148,26 @@ async function startOptionalAudioRecognition({automatic=false,resumeSession=fals
     if(chromiumContinuous)chromiumCandidates=mergeChromiumSpeechCandidates(chromiumCandidates,continuedCandidates);
     const alternatives=chromiumContinuous?chromiumCandidates:continuedCandidates;
     lastHeard=alternatives[0]?.transcript||"";
-    lastResultWasFinal=hasFinalResult;
+    lastResultWasFinal=hasFinalResult&&!hasPendingInterim;
     if(automatic&&lastHeard)noteAutomaticSpeechInput();
     const matched=alternatives.find(item=>speechMatchesTarget(item.transcript,target));
     if(!matched){
-      if(chromiumContinuous&&!hasFinalResult){
+      if(chromiumContinuous&&(!hasFinalResult||hasPendingInterim)){
         setVoiceResult(`辨識到「${lastHeard||"—"}」，正在確認…`);
         return;
       }
       if(chromiumContinuous&&lastHeard){
-        resultProcessing=true;
-        const heardText=lastHeard;
-        lastHeard="";
-        chromiumCandidates=[];
-        const repeatPromptAfterError=shouldRepeatPromptAfterSpeechError();
-        if(repeatPromptAfterError){
-          settled=true;
-          stopOptionalAudioRecognition(false);
+        const heardSnapshot=lastHeard;
+        const resultEndIndex=event.results.length;
+        if(normalizeSpeechText(target).length>=2){
+          setVoiceResult(`辨識到「${heardSnapshot}」，正在確認…`);
+          optionalAudioFinalSettleTimer=setTimeout(()=>{
+            optionalAudioFinalSettleTimer=null;
+            handleChromiumContinuousFailure(heardSnapshot,resultEndIndex);
+          },260);
+          return;
         }
-        setVoiceResult(`辨識到「${heardText}」，請再說一次。`,"error");
-        showCaptureFeedback("failure","再說一次",SPEECH_ERROR_FEEDBACK_DURATION);
-        playTaskErrorSound();
-        const repeatedPrompt=repeatPromptAfterError?repeatQuestionPromptAfterSpeechError():null;
-        await recordOptionalAudioFailure(target,true,heardText);
-        if(repeatedPrompt){
-          await repeatedPrompt;
-          if(automatic)scheduleAutomaticSpeechRecognition(speechRecognitionAfterPromptDelay());
-        }else if(!settled&&optionalAudioListening){
-          armOptionalAudioInputTimer();
-        }
-        resultProcessing=false;
-        if(!settled&&optionalAudioListening)setVoiceResult("正在聆聽");
+        await handleChromiumContinuousFailure(heardSnapshot,resultEndIndex);
         return;
       }
       setVoiceResult(`辨識到「${lastHeard||"—"}」，正在確認…`);
@@ -6846,9 +7075,11 @@ $("speakHanziBtn").onclick=handleHanziSpeechButton;
 $("submitHanziWritingBtn").onclick=submitHanziWritingAnswer;
 $("showHanziStrokeHintBtn").onclick=showHanziStrokeHint;
 $("restartHanziStrokeBtn").onclick=restartHanziStrokeAssessment;
+$("hanziWritingInput").addEventListener("compositionstart",()=>{hanziWritingInputComposing=true});
+$("hanziWritingInput").addEventListener("compositionend",()=>{hanziWritingInputComposing=false});
 $("hanziWritingInput").addEventListener("input",markQuestionPromptInteraction);
 $("hanziWritingInput").addEventListener("keydown",event=>{
-  if(event.key==="Enter"&&!event.isComposing&&event.keyCode!==229){
+  if(event.key==="Enter"&&!hanziWritingInputComposing&&!event.isComposing&&event.keyCode!==229){
     event.preventDefault();
     submitHanziWritingAnswer();
   }
